@@ -35,3 +35,16 @@ class ReadingTask(SQLModel, table=True):
     requirements: str | None = Field(default=None, sa_type=Text)
     created_at: datetime = Field(sa_type=TIMESTAMP(timezone=True, precision=3))
     updated_at: datetime = Field(sa_type=TIMESTAMP(timezone=True, precision=3))
+
+
+class ReadingStat(SQLModel, table=True):
+    __tablename__: ClassVar[str] = "reading_stats"
+
+    id: int | None = Field(default=None, primary_key=True, sa_type=BigInteger)
+    student_id: int = Field(foreign_key="users.id", sa_type=BigInteger)
+    task_id: int = Field(foreign_key="reading_tasks.id", sa_type=BigInteger)
+    reading_duration_seconds: int = Field(default=0, sa_type=BigInteger)
+    lookup_count: int = 0
+    new_sense_count: int = 0
+    created_at: datetime = Field(sa_type=TIMESTAMP(timezone=True, precision=3))
+    updated_at: datetime = Field(sa_type=TIMESTAMP(timezone=True, precision=3))

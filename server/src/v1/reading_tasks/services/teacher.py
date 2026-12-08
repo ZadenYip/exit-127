@@ -9,7 +9,7 @@ from v1.reading_tasks.errors import (
     ReadingTaskNotFoundError,
 )
 from v1.reading_tasks.repo import ReadingTaskRepo
-from v1.reading_tasks.schemas import DraftSave, TaskWriteRead
+from v1.reading_tasks.schemas import DraftSave, PublishedTaskPatch, TaskWriteRead
 
 
 def now_at_millisecond_precision() -> datetime:
@@ -76,4 +76,24 @@ class TeacherReadingTaskSvc:
                 task.status = "published"
                 task.published_by = teacher_id
                 task.published_at = now_at_millisecond_precision()
+            return TaskWriteRead.from_records(task, article)
+
+    async def update_published(
+        self, *, class_id: int, task_id: int, teacher_id: int, patch: PublishedTaskPatch
+    ) -> TaskWriteRead:
+        async with self._class_write(class_id=class_id, teacher_id=teacher_id):
+            task, article = await self._task_for_update(class_id=class_id, task_id=task_id)
+            if task.status != "published":
+                raise ReadingTaskNotFoundError
+            fields = patch.model_fields_set
+            if fields:
+                now = now_at_millisecond_precision()
+                task.updated_at = now
+                if "title" in fields:
+                    task.title = patch.title
+                if "requirements" in fields:
+                    task.requirements = patch.requirements
+                if "content" in fields:
+                    article.content = patch.content
+                    article.updated_at = now
             return TaskWriteRead.from_records(task, article)

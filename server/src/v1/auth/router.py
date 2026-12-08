@@ -3,12 +3,15 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from langchain_protocol import ErrorResponse
 from pydantic import BaseModel, Field
+from infra.redis import RedisDep
 from v1.auth.deps import UserServiceDep
 from v1.auth.error.errors import LoginIdAlreadyExistsError
 from v1.auth.roles import Role
 from v1.auth.session import (
     SESSION_COOKIE_NAME,
     SESSION_TTL_SECONDS,
+    CurrentUser,
+    SessionCookie,
 )
 
 
@@ -148,3 +151,25 @@ async def login(
         path="/",
     )
     return {"message": "登录成功", "id": user.user_id}
+
+
+class CurrentUserRead(BaseModel):
+    id: int
+    role: Role
+
+
+@router.get("/me")
+async def me(user: CurrentUser, response: Response) -> CurrentUserRead:
+    response.headers["Cache-Control"] = "no-store"
+    return CurrentUserRead(id=user.user_id, role=user.role)
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(redis: RedisDep, session_id: SessionCookie = None) -> Response:
+    if session_id:
+        await redis.delete(session_id)
+    response = Response(status_code=status.HTTP_204_NO_CONTENT)
+    response.delete_cookie(
+        SESSION_COOKIE_NAME, path="/", secure=True, httponly=True, samesite="strict"
+    )
+    return response
