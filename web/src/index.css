@@ -1,90 +1,30 @@
 @import './design-tokens.css';
 
 :root {
-  --text: var(--color-ink-muted);
-  --text-h: var(--color-ink);
-  --bg: var(--color-canvas);
-  --border: var(--color-hairline);
-  --code-bg: var(--color-surface-strong);
-  --accent: var(--color-primary);
-  --accent-bg: var(--color-surface-card);
-  --accent-border: var(--color-hairline-strong);
-  --social-bg: var(--color-surface-card);
-
-  --sans: Inter, 'Segoe UI', sans-serif;
-  --heading: Inter, 'Segoe UI', sans-serif;
-  --serif: 'Source Serif 4', Georgia, serif;
-  --mono: 'JetBrains Mono', Consolas, monospace;
-
-  font: var(--text-body)/var(--leading-body) var(--sans);
-  color-scheme: light;
-  color: var(--text);
-  background: var(--bg);
+  font-family: Inter, 'Segoe UI', sans-serif;
+  font-size: 16px;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  color-scheme: light;
+}
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
-
-
-
-#root {
-  width: min(100%, 1280px);
-  margin: 0 auto;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+* {
   box-sizing: border-box;
 }
 
 body {
+  min-width: 320px;
+  min-height: 100vh;
   margin: 0;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 600;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: var(--text-heading-xl);
-  line-height: var(--leading-heading-xl);
-  letter-spacing: 0;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: var(--text-heading-md);
-  line-height: var(--leading-heading-md);
-  letter-spacing: 0;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+::selection {
+  color: var(--color-on-primary);
+  background: var(--color-charcoal);
 }

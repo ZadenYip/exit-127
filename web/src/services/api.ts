@@ -1,0 +1,141 @@
+import axios, { AxiosError } from 'axios'
+
+export type CurrentUser = { id: number; role: number }
+export type ClassRoom = {
+  id: number
+  name: string
+  description: string | null
+  teacher_id: number
+}
+export type ReadingTask = {
+  myStats?: ReadingCounts
+  name: string
+  title: string
+  publishTime: string
+  requirements?: string | null
+  content?: string
+}
+export type TaskDetail = ReadingTask & { requirements: string | null; content: string }
+export type TaskDraft = ReadingTask & {
+  status: 'draft' | 'published'
+  createTime: string
+  updateTime: string
+  requirements: string | null
+  content: string
+}
+export type ReadingCounts = {
+  readingDurationSeconds: number
+  lookupCount: number
+  newSenseCount: number
+}
+export type StudentStats = ReadingCounts & {
+  studentId: number
+  nickname: string
+  hasLeftClass: boolean
+}
+export type Page<T> = { page: number; totalPages: number } & T
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly code?: string
+  readonly fields?: Array<{ loc?: Array<string | number>; msg?: string }>
+
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    fields?: Array<{ loc?: Array<string | number>; msg?: string }>,
+  ) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.fields = fields
+  }
+}
+
+const http = axios.create({
+  baseURL: '/v1',
+  withCredentials: true,
+  headers: { 'Content-Type': 'application/json' },
+})
+
+async function request<T>(path: string, method = 'GET', data?: unknown, timeout = 0): Promise<T> {
+  try {
+    const response = await http.request<T>({ url: path, method, data, timeout })
+    return response.data
+  } catch (error) {
+    if (error instanceof AxiosError) {
+      const status = error.response?.status ?? 0
+      const detail = error.response?.data?.detail
+      const message = typeof detail?.message === 'string'
+        ? detail.message
+        : status === 401
+          ? '登录状态已失效，请重新登录。'
+          : status
+            ? `请求失败（${status}）`
+            : '网络连接失败，请检查服务状态。'
+      throw new ApiError(message, status, detail?.code, Array.isArray(detail) ? detail : undefined)
+    }
+    throw error
+  }
+}
+
+export const api = {
+  taskPreview: (classId: number, taskId: number) =>
+    request<ReadingTask>(`/classes/${classId}/readingTasks/${taskId}`),
+  readingEvent: (classId: number, taskId: number, action: 'enter' | 'heartbeat', windowId: string) =>
+    request<void>(`/classes/${classId}/readingTasks/${taskId}:${action}`, 'POST', { windowId }, 15_000),
+  me: () => request<CurrentUser>('/auth/me'),
+  login: (logId: string, password: string) =>
+    request<{ message: string; id: number }>('/auth/login', 'POST', { log_id: logId, password }),
+  logout: () => request<void>('/auth/logout', 'POST'),
+  classes: () => request<ClassRoom[]>('/classes'),
+  classDetail: (classId: number) => request<ClassRoom & { member_count: number }>(`/classes/${classId}`),
+  createClass: (name: string, description: string | null) =>
+    request<ClassRoom>('/classes', 'POST', { name, description }),
+  tasks: (classId: number, page: number) =>
+    request<Page<{ readingTasks: ReadingTask[] }>>(`/classes/${classId}/readingTasks?page=${page}`),
+  getOrCreateDraft: (classId: number) =>
+    request<TaskDraft>(`/classes/${classId}/readingTasks:getOrCreateDraft`, 'POST'),
+  saveDraft: (classId: number, taskId: number, draft: Pick<TaskDraft, 'title' | 'requirements' | 'content'>) =>
+    request<TaskDraft>(`/classes/${classId}/readingTasks/${taskId}:saveDraft`, 'POST', draft),
+  publish: (classId: number, taskId: number) =>
+    request<TaskDraft>(`/classes/${classId}/readingTasks/${taskId}:publish`, 'POST'),
+  taskDetail: (classId: number, taskId: number) =>
+    request<TaskDetail>(`/classes/${classId}/readingTasks/${taskId}?view=FULL`),
+  updateTask: (classId: number, taskId: number, patch: Partial<Pick<TaskDraft, 'title' | 'requirements' | 'content'>>) =>
+    request<TaskDraft>(`/classes/${classId}/readingTasks/${taskId}`, 'PATCH', patch),
+  stats: (classId: number, taskId: number, page: number) =>
+    request<Page<{ studentStats: StudentStats[] }>>(`/classes/${classId}/readingTasks/${taskId}/studentStats?page=${page}`),
+}
+
+export function taskIdFromName(name: string): number {
+  const match = name.match(/\/readingTasks\/(\d+)$/)
+  if (!match) throw new Error('服务器返回了无效的任务资源名。')
+  return Number(match[1])
+}
+
+export function formatDate(value: string): string {
+  return new Intl.DateTimeFormat('zh-HK', {
+    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  }).format(new Date(value))
+}
+
+export function formatDuration(seconds: number): string {
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const remainingSeconds = seconds % 60
+  if (hours) return `${hours}小时${minutes}分`
+  if (minutes) return `${minutes}分${remainingSeconds}秒`
+  return `${remainingSeconds}秒`
+}
+
+export function errorMessage(error: unknown, fallback = '暂时无法完成请求，请稍后重试。'): string {
+  if (error instanceof ApiError) {
+    if (error.status === 404 && ['CLASS_NOT_FOUND', 'READING_TASK_NOT_FOUND'].includes(error.code || '')) return '班级或任务不存在或不可访问。'
+    if (error.status === 422 && error.fields?.length) return error.fields.map((field) => field.msg).filter(Boolean).join('；') || error.message
+    return error.message || fallback
+  }
+  return error instanceof Error ? error.message : fallback
+}
