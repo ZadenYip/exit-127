@@ -1,5 +1,6 @@
 import { createBrowserRouter, Link, NavLink, Outlet, RouterProvider } from 'react-router-dom'
 import { AuthProvider, useAuth } from './pages/auth/AuthContext'
+import StudyPage from './pages/study/StudyPage'
 import ReaderPage from './pages/reading-tasks/ReaderPage'
 import AuthGate from './pages/auth/AuthGate'
 import LogoutPage from './pages/auth/LogoutPage'
@@ -21,10 +22,16 @@ function AppFrame() {
       <aside className="app-rail">
         <Link className="brand-mark" to="/" aria-label="阅读任务首页">阅</Link>
         <nav aria-label="主导航">
-          <NavLink className="rail-link" to="/">
+          <NavLink className="rail-link" to="/" end>
             <span className="rail-grid-icon" aria-hidden="true"><i /><i /><i /><i /></span>
             班级
           </NavLink>
+          {user?.role === 1 && <NavLink className="rail-link" to="/study">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+            </svg>
+            学习
+          </NavLink>}
         </nav>
       </aside>
       <div className="app-workspace">
@@ -51,6 +58,7 @@ const router = createBrowserRouter([
         { path: '/', element: <HomePage /> },
         { path: '/classes/:classId', element: <ClassPage /> },
         { element: <AuthGate role={1} />, children: [
+          { path: '/study', element: <StudyPage /> },
           { path: '/classes/:classId/tasks/:taskId', element: <ReaderPage /> },
         ] },
         { element: <AuthGate role={2} />, children: [

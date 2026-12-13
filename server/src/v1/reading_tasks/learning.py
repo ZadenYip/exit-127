@@ -1,3 +1,7 @@
+import asyncio
+
+import simplemma
+
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
@@ -21,64 +25,45 @@ class AddSense(BaseModel):
     defId: int = Field(strict=True, gt=0, le=2**63 - 1)
 
 
+class BilingualText(BaseModel):
+    src: str
+    target: str
+
+
 class Definition(BaseModel):
     defId: int
-    defSrc: str | None
-    defTgt: str | None
+    definition: BilingualText
+    examples: list[BilingualText] = Field(default_factory=list)
 
 
 class Sense(BaseModel):
-    partOfSpeech: str | None
-    definitions: list[Definition]
+    partOfSpeech: str
+    definitions: list[Definition] = Field(default_factory=list)
+
+
+class Phonetic(BaseModel):
+    bre: str
+    ame: str
 
 
 class Entry(BaseModel):
     word: str
-    phoneticSymbol: str | None
+    phoneticSymbol: Phonetic
     senses: list[Sense]
 
 
-IRREGULAR = {
-    "ran": "run", "went": "go", "gone": "go", "bought": "buy", "ate": "eat",
-    "eaten": "eat", "saw": "see", "seen": "see", "did": "do", "done": "do",
-    "made": "make", "had": "have", "has": "have", "took": "take", "taken": "take",
-    "children": "child", "men": "man", "women": "woman", "feet": "foot",
-    **dict.fromkeys(("is", "are", "am", "was", "were", "been", "being"), "be"),
-}
-
-
-def spellings(original: str) -> list[str]:
-    word = original.lower().replace("’", "'")
-    candidates = [original, word]
-    if word in IRREGULAR:
-        candidates.append(IRREGULAR[word])
-    if word.endswith(("ies", "ied")):
-        candidates.append(word[:-3] + "y")
-    if word.endswith(("ing", "ed")):
-        stem = word[:-3] if word.endswith("ing") else word[:-2]
-        if len(stem) >= 3 and stem[-1] == stem[-2] and stem[-1] in "bdgmnprt":
-            candidates.append(stem[:-1])
-        candidates.extend([stem, stem + "e"])
-    if word.endswith(("ches", "shes", "xes", "sses", "oes", "zes")):
-        candidates.append(word[:-2])
-    if word.endswith("'s"):
-        candidates.append(word[:-2])
-    elif word.endswith("s") and not word.endswith("ss"):
-        candidates.append(word[:-1])
-    return list(dict.fromkeys(filter(None, candidates)))
+def lemmatize(word: str) -> str:
+    return simplemma.lemmatize(word, lang="en")
 
 
 LOOKUP = text("""
-    WITH hit AS (
-        SELECT w.* FROM unnest(CAST(:forms AS text[])) WITH ORDINALITY AS f(form, priority)
-        JOIN words w ON w.spelling = f.form
-        ORDER BY f.priority LIMIT 1
-    )
     SELECT w.spelling, w.phonetic_bre, w.phonetic_ame, p.pose_id, p.part_of_speech,
-           d.def_id, d.def_src, d.def_tgt
-    FROM hit w LEFT JOIN word_poses p ON p.word_id = w.word_id
+           d.def_id, d.def_src, d.def_tgt, e.ex_src, e.ex_tgt
+    FROM words w LEFT JOIN word_poses p ON p.word_id = w.word_id
     LEFT JOIN definitions d ON d.word_pos_id = p.pose_id
-    ORDER BY p.pose_id, d.def_id
+    LEFT JOIN examples e ON e.def_id = d.def_id
+    WHERE w.spelling = :word
+    ORDER BY p.pose_id, d.def_id, e.exp_id
 """)
 
 COUNT_LOOKUP = text("""
@@ -115,16 +100,29 @@ def group_entry(rows) -> Entry | None:
         return None
     first = rows[0]
     groups: dict[int, Sense] = {}
+    definitions: dict[int, Definition] = {}
     for row in rows:
-        if row.def_id is None:
+        if row.pose_id is None:
             continue
         if row.pose_id not in groups:
-            groups[row.pose_id] = Sense(partOfSpeech=row.part_of_speech, definitions=[])
-        groups[row.pose_id].definitions.append(
-            Definition(defId=row.def_id, defSrc=row.def_src, defTgt=row.def_tgt)
-        )
-    return Entry(word=first.spelling, phoneticSymbol=first.phonetic_bre or first.phonetic_ame,
-                 senses=list(groups.values()))
+            groups[row.pose_id] = Sense(partOfSpeech=row.part_of_speech or "")
+        if row.def_id is None:
+            continue
+        if row.def_id not in definitions:
+            item = Definition(defId=row.def_id, definition=BilingualText(
+                src=row.def_src or "", target=row.def_tgt or "",
+            ))
+            definitions[row.def_id] = item
+            groups[row.pose_id].definitions.append(item)
+        if row.ex_src:
+            definitions[row.def_id].examples.append(BilingualText(
+                src=row.ex_src, target=row.ex_tgt or "",
+            ))
+    return Entry(
+        word=first.spelling,
+        phoneticSymbol=Phonetic(bre=first.phonetic_bre or "", ame=first.phonetic_ame or ""),
+        senses=list(groups.values()),
+    )
 
 
 def unavailable() -> HTTPException:
@@ -138,8 +136,12 @@ async def lookup_word(
 ) -> Entry | None:
     try:
         await service.published(class_id, task_id, user)
-        rows = await session.execute(LOOKUP, {"forms": spellings(body.word)})
-        entry = group_entry(rows.all())
+        rows = (await session.execute(LOOKUP, {"word": body.word})).all()
+        if not rows:
+            lemma = await asyncio.to_thread(lemmatize, body.word)
+            if lemma and lemma != body.word:
+                rows = (await session.execute(LOOKUP, {"word": lemma})).all()
+        entry = group_entry(rows)
         await session.execute(COUNT_LOOKUP, {"student": user.user_id, "task": task_id})
         await session.commit()
         return entry

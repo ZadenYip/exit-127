@@ -114,22 +114,22 @@
 
 两个操作均要求学生登录。服务端按路径检查有效班级、成员身份和已发布任务。以下示例使用虚构词条，路径前缀为 `/v1/classes/{class_id}/readingTasks/{task_id}`。
 
-学生选中正文后点击「查词典」，客户端向 `:lookupWord` 提交 `{"word":"running"}`。原拼写优先，其次尝试小写及常见词形。若仅命中 `run`，响应示例如下。
+学生选中正文后点击「查词典」，客户端向 `:lookupWord` 提交 `{"word":"running"}`。沿用 EnLangMemo 的查询顺序，先精确匹配原拼写，未命中时才用 Python 库 `simplemma` 取英文原形，再精确查询一次。原形和原词相同时跳过重复查询。若仅命中 `run`，响应示例如下。
 
 ```json
 {
   "word": "run",
-  "phoneticSymbol": "rʌn",
+  "phoneticSymbol": {"bre": "rʌn", "ame": "rʌn"},
   "senses": [
     {
       "partOfSpeech": "verb",
-      "definitions": [{"defId": 5, "defSrc": "move quickly on foot", "defTgt": "跑"}]
+      "definitions": [{"defId": 5, "definition": {"src": "move quickly on foot", "target": "跑"}, "examples": []}]
     }
   ]
 }
 ```
 
-音标优先取英音，缺失时取美音。音标、词性、原文释义和译文均可为空。按词性 ID 分组，依次按 `pose_id`、`def_id` 升序排列。一次请求即使尝试多个拼写也只计一次。明确未命中返回 JSON `null` 并计一次，词典故障不计数。
+查词结果的 `bre` 取英音，`ame` 取美音，缺失文本返回空字符串。例句与释义均使用 `src` 和 `target`。词性、释义和例句按各自 ID 升序排列。每次请求最多计一次，明确未命中返回 JSON `null` 并计一次，词典故障不计数。
 
 学生向 `:addToLearning` 提交 `{"defId":5}`。服务端从词典取得目标词，从任务取得文章。首次插入卡片时同步递增该任务的 `new_sense_count`。重复加入保留首次来源，首次和重复均返回空响应 `204`。客户端只更新当前结果中所点释义的状态，响应丢失时可以重试。
 
