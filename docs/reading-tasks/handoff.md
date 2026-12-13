@@ -6,7 +6,11 @@
 
 ## 本轮交接
 
-2026-12-13，**从本地 `feature/learning-review` 接手**。该分支从 `feature/reading-tasks` 的 `726edec` 切出，复习相关提交尚未推送。当前继续低内存开发，暂不启动 Docker、数据库、前后端服务或完整构建。到达独立提交节点时提醒用户。
+2026-12-13，复习分支 `feature/learning-review` 从 `feature/reading-tasks` 的 `726edec` 切出，已推送至 `origin`，开发交接提交为 `d9b5d8b`。
+
+本次 PR 的目标分支仅为 `feature/reading-tasks`。合并后从该集成分支继续开发。阅读模块尚未完成数据库与浏览器验收，保留 `main` 不动。
+
+当前继续低内存开发，暂不启动 Docker、数据库、前后端服务或完整构建。到达独立提交节点时提醒用户。
 
 | 提交 | 功能 | 代码入口 |
 | --- | --- | --- |
