@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
+from sqlalchemy.exc import SQLAlchemyError
 from fastapi import HTTPException
 
 from v1.study.router import Draw, Review, draw, review
@@ -56,3 +57,36 @@ async def test_review_ownership(owned):
             await review(body, user, session)
         assert exc.value.status_code == 404
         session.commit.assert_not_awaited()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("mode", ["normal", "early"])
+async def test_empty_draw_is_read_only(mode):
+    session = AsyncMock()
+    session.execute.return_value = Mock()
+    session.execute.return_value.all.return_value = []
+    result = await draw(Draw(mode=mode), SimpleNamespace(user_id=2), session)
+    assert result == {"card": None}
+    session.execute.assert_awaited_once()
+    params = session.execute.await_args.args[1]
+    assert params["student"] == 2
+    assert params["early"] == (mode == "early")
+    session.commit.assert_not_awaited()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("failure", ["write", "commit"])
+async def test_rating_failure_is_not_retried(failure):
+    session = AsyncMock()
+    selected = Mock()
+    selected.one_or_none.return_value = SimpleNamespace(id=7, state=0)
+    error = SQLAlchemyError(failure)
+    session.execute.side_effect = [selected, error if failure == "write" else Mock()]
+    if failure == "commit":
+        session.commit.side_effect = error
+    body = Review(cardId=7, rating=3, durationMs=1000)
+    with pytest.raises(SQLAlchemyError) as caught:
+        await review(body, SimpleNamespace(user_id=2), session)
+    assert caught.value is error
+    assert session.execute.await_count == 2
+    assert session.commit.await_count == (1 if failure == "commit" else 0)
