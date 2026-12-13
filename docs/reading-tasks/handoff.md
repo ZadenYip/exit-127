@@ -6,9 +6,26 @@
 
 ## 本轮交接
 
-2026-12-13，当前分支 `feature/reading-teacher-web`。本轮只做本地开发与轻量检查，未推送。用户电脑正在运行其他任务，继续开发时暂不启动 Docker、PostgreSQL、Redis、前后端服务或完整构建。到达独立提交节点时提醒用户。
+2026-12-13，六个阅读分支已推送至 `origin`，本地均已设置同名上游分支。**从 `feature/reading-tasks` 接手**，该分支包含查词、建卡和最新交接文档。各分支沿同一条提交历史依次推进，无需逐个合并。
 
-| 本地提交 | 代码入口 | 实现范围 |
+| 远端分支（省略 origin/） | 阶段提交 | 该阶段新增内容 |
+| --- | --- | --- |
+| `feature/reading-draft-transactions` | `3a5d92a` | 草稿与发布事务 |
+| `feature/reading-task-api` | `f7ed3f7` | 会话、任务与教师统计接口 |
+| `feature/reading-timing` | `2f0abcf` | 阅读计时与窗口接管 |
+| `feature/reading-teacher-web` | `988b7a9` | 教师和学生页面在同一提交中，尚无查词建卡 |
+| `feature/reading-dictionary` | `740398e` | 词典、查词与学习卡片 |
+| `feature/reading-tasks` | `b8722f7` 及后续交接提交 | 完整阅读模块、接口说明和交接记录 |
+
+### 下一步开发
+
+计划从最新的 `origin/feature/reading-tasks` 创建 `feature/learning-review`，本轮尚未创建。先按[复习设计](review.md)实现个人学习概览，复用 `learning_cards`，用固定时间和模拟数据验证新卡、到期卡与提前复习的统计边界。随后实现取卡、FSRS 评分和复习日志，详见[后续顺序](#后续顺序)。
+
+当前按低内存方式开发，暂不启动 Docker、PostgreSQL、Redis、前后端服务或完整构建。到达独立提交节点时提醒用户。
+
+### 代码入口
+
+| 提交 | 代码入口 | 实现范围 |
 | --- | --- | --- |
 | `2f0abcf` | `server/src/v1/reading_tasks/timing.py` | 进入、心跳、窗口接管、时长写入 |
 | `988b7a9` | `web/src/pages/reading-tasks/ReaderPage.tsx`、`web/src/App.tsx` | 师生路由、教师任务管理、学生阅读和计时 |
