@@ -99,13 +99,22 @@ export default function DictionaryText({ classId, taskId, content, onFailure }: 
         ? <button className="button button-quiet" onClick={() => lookup(word)}>重试</button>
         : <p role="status">正在查询…</p>)}
       {entry === null && <p>未找到「{word}」</p>}
-      {entry?.phoneticSymbol && <p>{entry.phoneticSymbol}</p>}
+      {entry?.phoneticSymbol.bre && <p>英 {entry.phoneticSymbol.bre}</p>}
+      {entry?.phoneticSymbol.ame && <p>美 {entry.phoneticSymbol.ame}</p>}
       {entry?.senses.length === 0 && <p>暂无释义</p>}
-      {entry?.senses.map(group => <section key={group.definitions[0].defId}>
+      {entry?.senses.map((group, index) => <section key={group.definitions[0]?.defId ?? `empty-${index}`}>
         {group.partOfSpeech && <h3>{group.partOfSpeech}</h3>}
-        {group.definitions.map(({ defId, defSrc, defTgt }) => (
+        {group.definitions.map(({ defId, definition, examples }) => (
           <div className="dictionary-row" key={defId}>
-            <div>{defSrc && <p>{defSrc}</p>}<p>{defTgt || (!defSrc && '暂无释义')}</p></div>
+            <div>
+              {definition.src && <p>{definition.src}</p>}
+              {definition.target && <p>{definition.target}</p>}
+              {!definition.src && !definition.target && <p>暂无释义</p>}
+              {examples.length > 0 && <details>
+                <summary>例句（{examples.length}）</summary>
+                {examples.map(({ src, target }, i) => <p key={i}>{src} {target}</p>)}
+              </details>}
+            </div>
             <button className="button button-quiet button-small" disabled={!!states[defId]} onClick={() => add(defId)}>
               {states[defId] === 'added' ? '已加入' : states[defId] ? '加入中…' : '加入学习'}
             </button>

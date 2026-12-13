@@ -4,10 +4,15 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 from sqlalchemy import column, func, select, table
 
+from typing import Literal
+from fastapi import HTTPException, Response
+from pydantic import ConfigDict, Field
+from sqlalchemy import text
+from v1.study.schedule import schedule
 from infra.pg.pg import PGSessionDep
 from v1.auth.session import StudentUser
 
-router = APIRouter(prefix="/study", tags=["个人学习"])
+router = APIRouter(tags=["个人学习"])
 EAST_EIGHT = timezone(timedelta(hours=8))
 cards = table("learning_cards", column("student_id"), column("queue"), column("due"))
 
@@ -34,7 +39,7 @@ def categories(queue, due, now, midnight):
     }
 
 
-@router.get("/overview")
+@router.get("/study/overview")
 async def overview(user: StudentUser, session: PGSessionDep) -> Overview:
     now = datetime.now(UTC)
     filters = categories(cards.c.queue, cards.c.due, now, next_midnight(now))
@@ -44,3 +49,93 @@ async def overview(user: StudentUser, session: PGSessionDep) -> Overview:
     ).select_from(cards).where(cards.c.student_id == user.user_id)
     result = await session.execute(query)
     return Overview.model_validate(result.mappings().one())
+
+
+class Draw(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["normal", "early"]
+
+
+class Review(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    cardId: int = Field(gt=0, le=2**63 - 1)
+    rating: int = Field(ge=1, le=4)
+    durationMs: int = Field(ge=0, le=2**63 - 1)
+
+
+# In early mode, ordinary cards still win the ranking and block an early draw.
+DRAW = text("""
+    WITH candidate AS (
+        SELECT id, sense_id, target_word,
+            CASE WHEN queue = 0 THEN 1 WHEN due <= :now THEN 0 ELSE 2 END AS priority
+        FROM learning_cards
+        WHERE student_id = :student AND (
+            queue = 0 OR (queue IN (1, 2) AND due <= :now)
+            OR (:early AND queue = 1 AND due > :now AND due < :midnight)
+        )
+        ORDER BY priority, CASE WHEN queue = 0 THEN created_at ELSE due END, id LIMIT 1
+    )
+    SELECT c.*, p.part_of_speech, d.def_src, d.def_tgt, w.phonetic_bre, w.phonetic_ame,
+           e.ex_src, e.ex_tgt
+    FROM candidate c JOIN definitions d ON d.def_id = c.sense_id
+    JOIN word_poses p ON p.pose_id = d.word_pos_id
+    JOIN words w ON w.word_id = p.word_id
+    LEFT JOIN examples e ON e.def_id = c.sense_id
+    WHERE NOT :early OR c.priority = 2 ORDER BY e.exp_id
+""")
+
+
+@router.post("/study:draw")
+async def draw(body: Draw, user: StudentUser, session: PGSessionDep):
+    now = datetime.now(UTC)
+    rows = (await session.execute(DRAW, {
+        "student": user.user_id, "now": now, "midnight": next_midnight(now),
+        "early": body.mode == "early",
+    })).all()
+    if not rows:
+        return {"card": None}
+    card = rows[0]
+    return {"card": {
+        "cardId": card.id, "senseId": card.sense_id,
+        "content": {
+            "word": card.target_word,
+            "phonetic": {"bre": card.phonetic_bre, "ame": card.phonetic_ame},
+            "partOfSpeech": card.part_of_speech,
+            "sourceDefinition": card.def_src, "targetDefinition": card.def_tgt,
+            "contexts": [{"text": row.ex_src, "translation": row.ex_tgt}
+                         for row in rows if row.ex_src is not None],
+        },
+    }}
+
+
+SAVE = text("""
+    WITH changed AS (
+        UPDATE learning_cards SET difficulty=:difficulty, stability=:stability,
+            state=:state, queue=:queue, learning_steps=:step, scheduled_days=:days,
+            last_review=:now, updated_at=:now, due=:due,
+            repetitions=repetitions+1, lapses=lapses+:lapse
+        WHERE student_id=:student AND id=:card
+        RETURNING id, last_review, scheduled_days, difficulty, stability, learning_steps, state
+    )
+    INSERT INTO review_logs (card_id, review_time, scheduled_days, difficulty, stability,
+                             learning_steps, state, rating, duration_ms)
+    SELECT changed.*, :rating, :duration FROM changed
+""")
+
+
+@router.post("/study:review", status_code=204)
+async def review(body: Review, user: StudentUser, session: PGSessionDep) -> Response:
+    params = {"student": user.user_id, "card": body.cardId}
+    card = (await session.execute(text("""
+        SELECT id, state, learning_steps, difficulty, stability, due, last_review
+        FROM learning_cards WHERE student_id=:student AND id=:card AND queue >= 0
+    """), params)).one_or_none()
+    if card is None:
+        raise HTTPException(404, detail={"code": "CARD_NOT_FOUND", "message": "卡片不可用"})
+    now = datetime.now(UTC)
+    await session.execute(SAVE, {
+        **params, **schedule(card, body.rating, now), "now": now,
+        "rating": body.rating, "duration": body.durationMs,
+    })
+    await session.commit()
+    return Response(status_code=204)

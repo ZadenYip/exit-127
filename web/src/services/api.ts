@@ -2,11 +2,25 @@ import axios, { AxiosError } from 'axios'
 
 export type DictionaryEntry = {
   word: string
-  phoneticSymbol: string | null
+  phoneticSymbol: { bre: string; ame: string }
   senses: {
     partOfSpeech: string | null
-    definitions: { defId: number; defSrc: string | null; defTgt: string | null }[]
+    definitions: { defId: number; definition: BilingualText; examples: BilingualText[] }[]
   }[]
+}
+
+type BilingualText = { src: string; target: string }
+export type StudyCard = {
+  cardId: number
+  senseId: number
+  content: {
+    word: string
+    phonetic: { bre: string | null; ame: string | null }
+    partOfSpeech: string | null
+    sourceDefinition: string | null
+    targetDefinition: string | null
+    contexts: { text: string; translation: string | null }[]
+  }
 }
 
 export type CurrentUser = { id: number; role: number }
@@ -93,6 +107,10 @@ async function request<T>(path: string, method = 'GET', data?: unknown, timeout 
 export type StudyOverview = { totalCount: number; newCount: number; dueCount: number; earlyCount: number }
 
 export const api = {
+  draw: (mode: 'normal' | 'early') =>
+    request<{ card: StudyCard | null }>('/study:draw', 'POST', { mode }, 15000),
+  review: (cardId: number, rating: number, durationMs: number) =>
+    request<void>('/study:review', 'POST', { cardId, rating, durationMs }, 15000),
   studyOverview: () => request<StudyOverview>('/study/overview', 'GET', undefined, 15000),
   lookupWord: (classId: number, taskId: number, word: string) =>
     request<DictionaryEntry | null>(`/classes/${classId}/readingTasks/${taskId}:lookupWord`, 'POST', { word }, 15_000),
