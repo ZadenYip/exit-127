@@ -64,7 +64,7 @@ class ReadingTaskQuerySvc:
             items.append(item)
         return TaskPage(readingTasks=items, page=page, totalPages=total_pages)
 
-    async def _published(self, class_id: int, task_id: int, user: UserSession):
+    async def published(self, class_id: int, task_id: int, user: UserSession):
         try:
             await self._require_access(class_id, user)
         except ClassNotFoundError as exc:
@@ -77,14 +77,14 @@ class ReadingTaskQuerySvc:
         return records
 
     async def detail(self, *, class_id: int, task_id: int, user: UserSession, full: bool):
-        task, article = await self._published(class_id, task_id, user)
+        task, article = await self.published(class_id, task_id, user)
         fields = summary(task).model_dump()
         if full:
             return FullTaskDetail(**fields, requirements=task.requirements, content=article.content)
         return PublishedTaskDetail(**fields, requirements=task.requirements)
 
     async def stats(self, *, class_id: int, task_id: int, user: UserSession, page: int) -> StatsPage:
-        await self._published(class_id, task_id, user)
+        await self.published(class_id, task_id, user)
         rows, total_pages = await self._repo.list_student_stats(
             class_id=class_id, task_id=task_id, page=page
         )

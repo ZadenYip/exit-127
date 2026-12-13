@@ -138,9 +138,8 @@ COMMENT ON TABLE reading_stats IS '学生在阅读任务中的累计统计';
 COMMENT ON COLUMN reading_stats.student_id IS '学生用户 ID，不依赖当前班级成员关系';
 COMMENT ON COLUMN reading_stats.task_id IS '阅读任务 ID';
 COMMENT ON COLUMN reading_stats.reading_duration_seconds IS '累计阅读秒数，不保存分段明细';
-COMMENT ON COLUMN reading_stats.lookup_count IS '有效主动查词次数，网络重试不得重复累计';
+COMMENT ON COLUMN reading_stats.lookup_count IS '查词命中或明确未命中的请求次数，重试独立计数';
 COMMENT ON COLUMN reading_stats.new_sense_count IS '首次在本任务加入的学习释义数，与首次建卡在同一事务递增';
 COMMENT ON COLUMN reading_stats.updated_at IS '最近成功统计更新时间，由业务写入时显式更新';
 
--- learning_cards 暂不创建：sense_id 的类型及词典外键须待实际词典数据确认。
--- 其余字段、全局学生 + 释义唯一约束和 deleted_at 预留见 docs/reading-tasks.md。
+-- 词典与学习卡片由 001_learning.sql 创建。

@@ -1,5 +1,14 @@
 import axios, { AxiosError } from 'axios'
 
+export type DictionaryEntry = {
+  word: string
+  phoneticSymbol: string | null
+  senses: {
+    partOfSpeech: string | null
+    definitions: { defId: number; defSrc: string | null; defTgt: string | null }[]
+  }[]
+}
+
 export type CurrentUser = { id: number; role: number }
 export type ClassRoom = {
   id: number
@@ -82,6 +91,10 @@ async function request<T>(path: string, method = 'GET', data?: unknown, timeout 
 }
 
 export const api = {
+  lookupWord: (classId: number, taskId: number, word: string) =>
+    request<DictionaryEntry | null>(`/classes/${classId}/readingTasks/${taskId}:lookupWord`, 'POST', { word }, 15_000),
+  addToLearning: (classId: number, taskId: number, defId: number) =>
+    request<void>(`/classes/${classId}/readingTasks/${taskId}:addToLearning`, 'POST', { defId }, 15_000),
   taskPreview: (classId: number, taskId: number) =>
     request<ReadingTask>(`/classes/${classId}/readingTasks/${taskId}`),
   readingEvent: (classId: number, taskId: number, action: 'enter' | 'heartbeat', windowId: string) =>

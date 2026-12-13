@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, ApiError, errorMessage, formatDate, type ReadingTask } from '../../services/api'
 import { ErrorPanel, LoadingInline, Notice } from '../../components/common/ui'
 import { useAuth } from '../auth/AuthContext'
+import DictionaryText from './DictionaryText'
 import './ReaderPage.css'
 
 export default function ReaderPage() {
@@ -119,7 +120,7 @@ function Reader({ classId, taskId }: { classId: number; taskId: number }) {
     {task && <article>
       <time dateTime={task.publishTime}>发布于 {formatDate(task.publishTime)}</time>
       <h1>{task.title}</h1>
-      {reading ? <div className="reader-text">{task.content}</div> : <>
+      {reading ? <DictionaryText classId={classId} taskId={taskId} content={task.content ?? ''} onFailure={handleFailure} /> : <>
         <h2>阅读要求</h2>
         {requirements}
         {!error && <button className="button button-primary" disabled={starting} onClick={start}>
