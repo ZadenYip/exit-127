@@ -90,7 +90,10 @@ async function request<T>(path: string, method = 'GET', data?: unknown, timeout 
   }
 }
 
+export type StudyOverview = { totalCount: number; newCount: number; dueCount: number; earlyCount: number }
+
 export const api = {
+  studyOverview: () => request<StudyOverview>('/study/overview', 'GET', undefined, 15000),
   lookupWord: (classId: number, taskId: number, word: string) =>
     request<DictionaryEntry | null>(`/classes/${classId}/readingTasks/${taskId}:lookupWord`, 'POST', { word }, 15_000),
   addToLearning: (classId: number, taskId: number, defId: number) =>
