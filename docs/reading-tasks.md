@@ -1,14 +1,14 @@
 # 阅读任务模块
 
-更新日期：2026-12-07
+更新日期：2026-12-13
 
-老师在班级发布阅读任务，学生阅读、查词并按释义加入学习。教师端首期方案已确认，业务代码尚待开始。个人学习复习设计处于待实现阶段。
+老师在班级发布阅读任务，学生打开任务查看要求，点击「开始阅读」后加载正文并计时。学生可以选词查词典，按释义加入学习。师生页面和相关接口已实现，完整词库导入、端到端验收及个人复习功能仍待完成。
 
 <a name="51-下次从这里继续"></a>
 
 ## 下次从这里继续
 
-首期交付教师登录、班级列表与创建、任务列表、草稿自动保存与发布、已发布任务编辑，以及教师统计接口和页面。学生侧首期交付任务列表和详情 API，学生阅读页面与计时留待后续阶段。当前用户与退出会话接口供前端恢复登录状态和退出。[接口约定](reading-tasks/api.md#草稿接口) · [验收清单](reading-tasks/acceptance.md)
+下一步实现[个人学习概览与复习](reading-tasks/review.md)。先用固定时间和模拟卡片验证新卡、到期卡、提前复习的统计边界，再实现取卡、评分和日志。见[最新交接](reading-tasks/handoff.md#本轮交接)与[验收清单](reading-tasks/acceptance.md)。
 
 词典官方 ID 与 Epoch 毫秒时间采用 `BIGINT`，内部外键采用 `ON DELETE RESTRICT`，已确认。复习取卡返回独立的 `card.content`，前端用固定模板组织正反面。卡片字段去掉 Audio，可空文本固定返回 `null`，英美音标分别提供，公开标量 ID 使用 JSON 数字。[表设计](reading-tasks/data-model.md#postgresql-适配) · [复习卡片内容](reading-tasks/review.md#复习卡片内容)
 
@@ -28,6 +28,7 @@
 
 ## 当前实现状态
 
-- PostgreSQL 初始化脚本已包含旧版 `articles`、`reading_tasks` 和 `reading_stats` 结构。教师草稿流程将以更新后的初始化 SQL 作为开发数据库基线，并在全新 PostgreSQL 测试库验收。学习卡片与复习日志建表待后续实现。
-- `web` 目录目前没有前端源码。教师页面与后续学习页采用 React + TypeScript，本地使用 Vite 代理，Compose 演示采用 Nginx 同源代理。
+- `000_schema.sql` 定义阅读任务和统计表，草稿并发事务在早期测试中通过。`001_learning.sql` 新增词典四表和学习卡片表，本轮未执行。复习日志表尚未实现。
+- [阅读计时](reading-tasks/timing.md)支持前台心跳、窗口接管和状态过期。[查词与建卡](reading-tasks/api.md#查词与建卡实现)支持基础词形回退，首次建卡记录来源并递增任务统计。真实数据库并发及浏览器流程待验收。
+- `web` 使用 Vite + React + TypeScript 和 React Router 客户端渲染，页面按认证、班级和阅读任务领域拆分，API 请求使用 Axios。Anthropic 设计规范和 CSS token 已接入。Vite 本地代理已配置，Compose Nginx 同源代理待实现。
 - 词典完整数据暂不纳入本阶段。收到数据后先编写导入脚本，校验并导入 PostgreSQL，再整理为 seed SQL。

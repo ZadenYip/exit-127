@@ -110,6 +110,36 @@
 | 老师查已发布详情、统计或管理任务 | 先查班级，班级不存在、已删除或属于其他老师时返回 `CLASS_NOT_FOUND`。在自己有效的班级中，任务不存在或属于其他班级时返回 `READING_TASK_NOT_FOUND`。通过已发布详情、统计或 `PATCH` 接口请求草稿也返回 `READING_TASK_NOT_FOUND` |
 | 学生查默认详情或正文 | 班级不存在或已删除、学生非当前成员、任务不存在、跨班或仍为草稿，统一返回 `READING_TASK_NOT_FOUND` |
 
+### 查词与建卡实现
+
+两个操作均要求学生登录。服务端按路径检查有效班级、成员身份和已发布任务。以下示例使用虚构词条，路径前缀为 `/v1/classes/{class_id}/readingTasks/{task_id}`。
+
+学生选中正文后点击「查词典」，客户端向 `:lookupWord` 提交 `{"word":"running"}`。原拼写优先，其次尝试小写及常见词形。若仅命中 `run`，响应示例如下。
+
+```json
+{
+  "word": "run",
+  "phoneticSymbol": "rʌn",
+  "senses": [
+    {
+      "partOfSpeech": "verb",
+      "definitions": [{"defId": 5, "defSrc": "move quickly on foot", "defTgt": "跑"}]
+    }
+  ]
+}
+```
+
+音标优先取英音，缺失时取美音。音标、词性、原文释义和译文均可为空。按词性 ID 分组，依次按 `pose_id`、`def_id` 升序排列。一次请求即使尝试多个拼写也只计一次。明确未命中返回 JSON `null` 并计一次，词典故障不计数。
+
+学生向 `:addToLearning` 提交 `{"defId":5}`。服务端从词典取得目标词，从任务取得文章。首次插入卡片时同步递增该任务的 `new_sense_count`。重复加入保留首次来源，首次和重复均返回空响应 `204`。客户端只更新当前结果中所点释义的状态，响应丢失时可以重试。
+
+| HTTP | 处理 |
+| --- | --- |
+| 404 `READING_TASK_NOT_FOUND` | 任务不存在或不可访问，返回首页 |
+| 404 `DEFINITION_NOT_FOUND` | 指定释义不存在，提示重新查词 |
+| 422 | 检查请求字段。单词限 128 字符，允许英文字母及单词内部的连字符或撇号。释义 ID 为正整数 |
+| 503 `DICTIONARY_UNAVAILABLE` | 查询或写入暂时不可用，可重试 |
+
 ## 个人学习与复习接口
 
 以下接口使用当前登录学生身份和 PostgreSQL。复习队列、计分和日志不使用 Redis。登录仍沿用现有 Redis 会话。公开标量 ID 均为 JSON 数字，资源名 `name` 继续使用路径字符串。
