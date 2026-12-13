@@ -8,7 +8,7 @@
 
 2026-12-13，复习分支 `feature/learning-review` 从 `feature/reading-tasks` 的 `726edec` 切出，已推送至 `origin`，开发交接提交为 `d9b5d8b`。
 
-本次 PR 的目标分支仅为 `feature/reading-tasks`。合并后从该集成分支继续开发。阅读模块尚未完成数据库与浏览器验收，保留 `main` 不动。
+[PR #4](https://github.com/ZadenYip/exit-127/pull/4) 已将 `feature/learning-review`（`bbf5d55`）合并至 **`feature/reading-tasks`**，合并提交为 `d56e3ea`。后续从该集成分支接手。合并时 GitHub 未列出 CI 检查，数据库与浏览器验收仍待完成，`main` 保持不变。
 
 当前继续低内存开发，暂不启动 Docker、数据库、前后端服务或完整构建。到达独立提交节点时提醒用户。
 
