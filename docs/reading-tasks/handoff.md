@@ -2,6 +2,22 @@
 
 ## 本轮交接
 
+### 2026-12-14 编辑请求校验
+
+新增 6 个离线用例，覆盖空白草稿、已发布任务拒绝空白标题或正文、单独清空阅读要求，以及标题 50 字和正文 5,000 字的长度边界。与密码校验合跑共 16 个用例通过。下一步联调时，单独清空阅读要求并刷新，确认数据库保留原标题和正文。
+
+在 `server` 目录复测两个文件：
+
+```powershell
+.venv\Scripts\python.exe -m pytest --noconftest -o addopts= -q tests/v1/reading_tasks/test_editor_validation.py tests/v1/auth/test_password_length.py
+```
+
+### 2026-12-14 登录与注册校验
+
+新增 10 个离线用例，覆盖登录密码 6–16 位、注册密码 8–16 位的边界，全部通过。在 `server` 目录运行 `.venv\Scripts\python.exe -m pytest --noconftest -o addopts= -q tests/v1/auth/test_password_length.py` 可复测。
+
+本次只验证请求模型。下一步按[本地验收](acceptance.md#本地验收)分别登录教师和学生账号，确认双方看到同一个测试班。
+
 ### 2026-12-14 教师工作台与本地测试数据
 
 草稿和已发布任务共用单栏编辑表单，阅读要求位于正文下方。班级页将人数移到班名旁，任务标题与发布时间共用一列，操作按钮单独占一列。统计表头为 12px，数据为 14px。后续修改遵循根目录 AGENTS.md 的字号和间距规则。
