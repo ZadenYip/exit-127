@@ -42,7 +42,7 @@ export default function LoginPage() {
           <label className="field-label" htmlFor="login-id">登录 ID</label>
           <input id="login-id" autoComplete="username" required minLength={3} maxLength={16} value={logId} onChange={(event) => setLogId(event.target.value)} />
           <label className="field-label" htmlFor="login-password">密码</label>
-          <input id="login-password" type="password" autoComplete="current-password" required minLength={8} maxLength={16} value={password} onChange={(event) => setPassword(event.target.value)} />
+          <input id="login-password" type="password" autoComplete="current-password" required minLength={6} maxLength={16} value={password} onChange={(event) => setPassword(event.target.value)} />
           {error && <Notice tone="error">{error}</Notice>}
           <button className="button button-primary login-submit" disabled={busy}>
             {busy ? '正在登录…' : '登录'}

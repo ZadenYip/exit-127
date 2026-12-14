@@ -6,13 +6,18 @@ export function DraftFieldsForm({ fields, updateField }: { fields: DraftFields; 
       <section className="editor-main">
         <label className="editor-field"><span className="editor-label">任务标题 <span>{fields.title.length} / 50</span></span><input className="title-input" maxLength={50} value={fields.title} onChange={(event) => updateField('title', event.target.value)} placeholder="为这次阅读写一个标题" /></label>
         <label className="editor-field"><span className="editor-label">阅读正文 <span>{fields.content.length.toLocaleString()} / 5,000</span></span><textarea className="content-input" maxLength={5000} value={fields.content} onChange={(event) => updateField('content', event.target.value)} placeholder="粘贴或输入阅读材料，段落和换行会保留。" rows={18} /></label>
+        <label className="editor-field">
+          <span className="editor-label">阅读要求 <span>可选</span></span>
+          <textarea className="requirements-input" value={fields.requirements} onChange={(event) => updateField('requirements', event.target.value)} placeholder="例如：标记不熟悉的词语，并准备一个讨论问题。" rows={4} />
+        </label>
       </section>
-      <aside className="editor-aside">
-        <div className="aside-heading"><span className="aside-index">01</span><h2>阅读要求</h2></div>
-        <p>可选。告诉学生阅读时需要关注的内容。</p>
-        <textarea className="requirements-input" value={fields.requirements} onChange={(event) => updateField('requirements', event.target.value)} placeholder="例如：标记不熟悉的词语，并准备一个讨论问题。" rows={7} />
-        <div className="aside-note"><span className="note-mark">i</span><p>标题最多 50 字，正文最多 5,000 字。标题和正文不能为空白内容才能发布。</p></div>
-      </aside>
+      <p className="editor-note">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeLinecap="round">
+          <circle cx="10" cy="10" r="7.5" />
+          <path d="M10 9.5V14M10 6.5v.25" strokeWidth="1.5" />
+        </svg>
+        标题最多 50 字，正文最多 5,000 字。标题和正文均需填写才能发布。
+      </p>
     </div>
   )
 }

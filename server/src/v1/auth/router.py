@@ -108,7 +108,7 @@ async def register(
 
 class LoginReq(BaseModel):
     log_id: _LoginId
-    password: _Password
+    password: Annotated[str, Field(min_length=6, max_length=16)]
 
 
 @router.post("/login", responses={

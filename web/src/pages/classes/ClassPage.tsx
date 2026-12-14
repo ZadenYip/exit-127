@@ -55,15 +55,20 @@ export default function ClassPage() {
   }
 
   return (
-    <main className="page-content">
+    <main className="page-content roster-page">
       <div className="breadcrumbs"><Link to="/">我的班级</Link><span aria-hidden="true">/</span><span>{classroom?.name || '班级任务'}</span></div>
       {loading ? <LoadingScreen label="正在读取班级任务" /> : error ? <ErrorPanel message={error} onRetry={load} /> : (
         <>
           <div className="page-heading class-heading">
-            <div><h1>{classroom?.name}</h1>{classroom?.description && <p>{classroom.description}</p>}</div>
+            <div>
+              <div className="class-summary">
+                <h1>{classroom?.name}</h1>
+                <span className="class-meta">{classroom?.member_count ?? 0} 位学生</span>
+              </div>
+              {classroom?.description && <p>{classroom.description}</p>}
+            </div>
             {!student && <button className="button button-primary" onClick={openDraft} disabled={creatingDraft}><span aria-hidden="true">＋</span> {creatingDraft ? '正在打开草稿…' : '布置阅读任务'}</button>}
           </div>
-          <div className="class-meta"><span>{classroom?.member_count ?? 0} 位学生</span></div>
           <section className="section-block task-list-section">
             <div className="section-title-row"><h2>已发布任务</h2></div>
             {tasks.length === 0 ? <div className="empty-state compact"><h3>暂无已发布任务</h3></div> : (

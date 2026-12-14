@@ -32,7 +32,7 @@ a {
 .app-frame {
   width: min(100%, 1280px);
   margin: 0 auto;
-  padding: 0 clamp(20px, 5.55vw, 80px);
+  padding: 0 var(--spacing-xl);
   box-sizing: border-box;
   flex: 1;
   display: flex;
@@ -55,7 +55,7 @@ a {
 }
 
 .brand {
-  gap: 11px;
+  gap: 12px;
   font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.2px;
@@ -122,13 +122,18 @@ a {
 
 .button-small {
   min-height: 34px;
-  padding: 0 13px;
+  padding: 0 16px;
   border-radius: var(--radius-sm);
   font-size: 13px;
 }
 
 .page-content,
 .editor-page {
+  --page-gutter: var(--spacing-xl);
+  width: 100%;
+  max-width: calc(1280px + 2 * var(--page-gutter));
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
   flex: 1;
   padding-top: 48px;
   padding-bottom: 72px;
@@ -146,7 +151,7 @@ a {
 .page-heading h1,
 .editor-heading h1,
 .login-card h1 {
-  margin: 9px 0 10px;
+  margin: 12px 0 12px;
   font-size: clamp(32px, 4vw, 42px);
   font-weight: 600;
   line-height: 1.13;
@@ -164,7 +169,7 @@ a {
 .eyebrow {
   color: var(--color-ink-subtle);
   font-family: var(--font-label-mono), monospace;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -180,7 +185,7 @@ a {
 }
 
 .section-block {
-  margin-top: 55px;
+  margin-top: 56px;
 }
 
 .section-title-row {
@@ -189,7 +194,7 @@ a {
 }
 
 .section-title-row h2 {
-  margin: 5px 0 0;
+  margin: 6px 0 0;
   color: var(--color-ink);
   font-size: 23px;
   line-height: 1.3;
@@ -205,7 +210,7 @@ a {
 
 .class-card {
   min-height: 220px;
-  padding: 24px 24px 22px 0;
+  padding: 24px 24px 24px 0;
   display: flex;
   flex-direction: column;
 }
@@ -231,10 +236,9 @@ a {
 }
 
 .class-index,
-.task-row-index,
-.aside-index {
+.task-row-index {
   font-family: var(--font-label-mono), monospace;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
 }
 
@@ -243,7 +247,7 @@ a {
 }
 
 .class-card h3 {
-  margin: 29px 0 7px;
+  margin: 30px 0 8px;
   color: var(--color-ink);
   font-size: 20px;
   line-height: 1.35;
@@ -264,7 +268,7 @@ a {
 }
 
 .card-link-label {
-  padding-top: 13px;
+  padding-top: 16px;
   display: flex;
   justify-content: space-between;
   color: var(--color-charcoal);
@@ -288,7 +292,7 @@ a {
 .editor-field {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 12px;
 }
 
 .form-field > span,
@@ -330,7 +334,7 @@ textarea::placeholder {
 
 .form-field input {
   min-height: 44px;
-  padding: 0 13px;
+  padding: 0 16px;
   font-size: 13px;
 }
 
@@ -351,14 +355,14 @@ textarea::placeholder {
 
 .empty-state h3,
 .empty-state h1 {
-  margin: 11px 0 6px;
+  margin: 12px 0 6px;
   color: var(--color-ink);
   font-size: 20px;
   font-weight: 600;
 }
 
 .empty-state p {
-  margin-bottom: 17px;
+  margin-bottom: 18px;
   color: var(--color-ink-muted);
   font-size: 13px;
 }
@@ -375,10 +379,10 @@ textarea::placeholder {
 }
 
 .breadcrumbs {
-  margin-bottom: 35px;
+  margin-bottom: 36px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   color: var(--color-ink-subtle);
   font-size: 12px;
 }
@@ -387,18 +391,55 @@ textarea::placeholder {
   color: var(--color-ink);
 }
 
+.page-content.roster-page {
+  max-width: calc(960px + 2 * var(--page-gutter));
+  padding-top: var(--spacing-lg);
+}
+
+.roster-page .breadcrumbs {
+  margin-bottom: var(--spacing-lg);
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.roster-page .page-heading h1 {
+  margin: 0;
+  font-size: 30px;
+  overflow-wrap: anywhere;
+}
+
+.roster-page .page-heading p {
+  margin: var(--spacing-xs) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.roster-page .section-title-row {
+  margin-bottom: var(--spacing-sm);
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.roster-page .section-title-row h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.class-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.stats-heading,
 .class-heading {
   align-items: center;
 }
 
 .class-meta {
-  margin-top: 24px;
-  padding: 14px 0;
-  border-top: 1px solid var(--color-hairline);
-  border-bottom: 1px solid var(--color-hairline);
-  display: flex;
-  align-items: center;
-  gap: 14px;
+  padding: var(--spacing-xxs) var(--spacing-sm);
+  background: var(--color-surface-card);
+  border-radius: var(--radius-md);
   color: var(--color-ink-muted);
   font-size: 12px;
 }
@@ -411,19 +452,20 @@ textarea::placeholder {
 }
 
 .task-list-section {
-  margin-top: 42px;
+  margin-top: var(--spacing-xl);
 }
 
 .task-list {
-  border-top: 1px solid var(--color-hairline);
+  display: grid;
+  gap: var(--spacing-xs);
 }
 
 .task-row {
-  min-height: 78px;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--color-hairline);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--color-surface-card);
+  border-radius: var(--radius-md);
   display: grid;
-  grid-template-columns: 52px 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
 }
@@ -433,9 +475,11 @@ textarea::placeholder {
 }
 
 .task-row-main {
+  overflow-wrap: anywhere;
+  align-items: flex-start;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--spacing-xs);
 }
 
 .task-title {
@@ -445,7 +489,7 @@ textarea::placeholder {
 }
 
 .task-date {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .pagination {
@@ -487,7 +531,7 @@ textarea::placeholder {
 
 .editor-heading {
   align-items: center;
-  padding-bottom: 27px;
+  padding-bottom: 28px;
   border-bottom: 1px solid var(--color-hairline);
 }
 
@@ -504,7 +548,7 @@ textarea::placeholder {
 .save-indicator {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   color: var(--color-ink-muted);
   font-size: 12px;
   white-space: nowrap;
@@ -543,16 +587,13 @@ textarea::placeholder {
 }
 
 .editor-layout {
-  margin-top: 28px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(240px, 0.8fr);
-  gap: clamp(28px, 5vw, 72px);
+  margin-top: var(--spacing-lg);
 }
 
 .editor-main {
   display: flex;
   flex-direction: column;
-  gap: 27px;
+  gap: 28px;
 }
 
 .editor-label {
@@ -588,73 +629,25 @@ textarea::placeholder {
   min-height: 470px;
 }
 
-.editor-aside {
-  align-self: start;
-  padding: 18px 20px 22px;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-card);
-}
-
-.aside-heading {
+.editor-note {
   display: flex;
-  align-items: baseline;
-  gap: 11px;
-}
-
-.aside-index {
-  color: var(--color-ink-subtle);
-}
-
-.aside-heading h2 {
-  margin: 0;
-  color: var(--color-ink);
-  font-size: 16px;
-}
-
-.editor-aside > p {
-  margin: 8px 0 14px;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+  margin: var(--spacing-sm) 0 0;
   color: var(--color-ink-muted);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: var(--text-caption);
+  line-height: 20px;
 }
 
-.requirements-input {
-  min-height: 150px;
-  padding: 12px;
-  border-color: var(--color-surface-strong);
-  background: var(--color-canvas);
-  font-family: var(--font-body);
-  font-size: 13px;
-  line-height: 1.65;
-}
-
-.aside-note {
-  margin-top: 15px;
-  display: flex;
-  gap: 9px;
-  color: var(--color-ink-subtle);
-}
-
-.note-mark {
-  width: 16px;
-  height: 16px;
-  border: 1px solid var(--color-hairline-strong);
-  border-radius: 50%;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  font-family: Georgia, serif;
-  font-size: 11px;
-}
-
-.aside-note p {
-  font-size: 11px;
-  line-height: 1.6;
+.editor-note svg {
+  flex: none;
 }
 
 .editor-bottom {
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
   margin-top: 24px;
-  padding-top: 14px;
+  padding-top: 16px;
   border-top: 1px solid var(--color-hairline);
   display: flex;
   justify-content: space-between;
@@ -690,7 +683,7 @@ textarea::placeholder {
 }
 
 .confirm-dialog h2 {
-  margin: 10px 0 8px;
+  margin: 12px 0 8px;
   color: var(--color-ink);
   font-size: 23px;
   letter-spacing: -0.4px;
@@ -706,16 +699,16 @@ textarea::placeholder {
   margin-top: 24px;
   display: flex;
   justify-content: end;
-  gap: 10px;
+  gap: 12px;
 }
 
 .stats-block {
-  margin-top: 42px;
+  margin-top: var(--spacing-xl);
 }
 
 .table-scroll {
   overflow-x: auto;
-  border-top: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
 }
 
 .stats-table {
@@ -724,14 +717,22 @@ textarea::placeholder {
   text-align: left;
 }
 
+.stats-block .muted-label,
 .stats-table th {
-  height: 42px;
-  color: var(--color-ink-subtle);
-  font-family: var(--font-label-mono), monospace;
-  font-size: 10px;
-  font-weight: 400;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.stats-table th,
+.stats-table td {
+  padding: var(--spacing-sm) var(--spacing-md);
+}
+
+.stats-table th {
+  background: var(--color-surface-card);
+  color: var(--color-ink-muted);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .stats-table th:not(:first-child),
@@ -740,15 +741,14 @@ textarea::placeholder {
 }
 
 .stats-table td {
-  height: 58px;
-  border-top: 1px solid var(--color-hairline);
-  color: var(--color-ink-muted);
-  font-size: 13px;
+  color: var(--color-ink);
+  font-size: 14px;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
 
-.stats-table td:first-child {
-  color: var(--color-ink);
+.stats-table tbody tr:nth-child(even) {
+  background: var(--color-surface-card);
 }
 
 .student-name {
@@ -756,17 +756,17 @@ textarea::placeholder {
 }
 
 .left-badge {
-  margin-left: 9px;
-  padding: 3px 7px;
+  margin-left: 12px;
+  padding: 4px 8px;
   border-radius: var(--radius-xs);
   background: var(--color-surface-strong);
   color: var(--color-ink-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .notice {
   margin: 18px 0;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-sm);
   font-size: 13px;
@@ -797,7 +797,7 @@ textarea::placeholder {
 .loading-inline {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   color: var(--color-ink-muted);
   font-size: 13px;
 }
@@ -835,14 +835,14 @@ textarea::placeholder {
 
 .login-card {
   width: min(100%, 420px);
-  padding: 43px 42px 32px;
+  padding: 44px 42px 32px;
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-lg);
   background: var(--color-canvas);
 }
 
 .login-card h1 {
-  margin-top: 13px;
+  margin-top: 16px;
   font-size: 35px;
 }
 
@@ -851,28 +851,28 @@ textarea::placeholder {
 }
 
 .login-form {
-  margin-top: 29px;
+  margin-top: 30px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 12px;
 }
 
 .login-form input {
   min-height: 46px;
-  margin-bottom: 9px;
-  padding: 0 13px;
+  margin-bottom: 12px;
+  padding: 0 16px;
   font-size: 14px;
 }
 
 .login-submit {
   width: 100%;
-  margin-top: 5px;
+  margin-top: 6px;
 }
 
 .login-footnote {
-  margin-top: 22px;
+  margin-top: 24px;
   color: var(--color-ink-subtle);
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 
@@ -893,10 +893,22 @@ textarea::placeholder {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
+  font-size: 12px;
+}
+
+@media (min-width: 1440px) {
+  .page-content,
+  .editor-page {
+    --page-gutter: var(--spacing-gutter);
+  }
 }
 
 @media (max-width: 760px) {
+  .page-content,
+  .editor-page {
+    --page-gutter: var(--spacing-md);
+  }
+
   .app-frame {
     padding-inline: 20px;
   }
@@ -911,7 +923,7 @@ textarea::placeholder {
 
   .page-content,
   .editor-page {
-    padding-top: 33px;
+    padding-top: 36px;
     padding-bottom: 48px;
   }
 
@@ -944,7 +956,7 @@ textarea::placeholder {
 
   .class-card {
     min-height: 174px;
-    padding: 19px 0;
+    padding: 20px 0;
   }
 
   .class-card + .class-card {
@@ -961,14 +973,6 @@ textarea::placeholder {
     grid-template-columns: 1fr;
   }
 
-  .task-row {
-    grid-template-columns: 30px 1fr;
-  }
-
-  .task-row > .button {
-    grid-column: 2;
-    justify-self: start;
-  }
 
   .editor-heading {
     gap: 18px;
@@ -979,10 +983,6 @@ textarea::placeholder {
     justify-content: space-between;
   }
 
-  .editor-layout {
-    grid-template-columns: 1fr;
-    gap: 22px;
-  }
 
   .content-input {
     min-height: 340px;
@@ -992,12 +992,13 @@ textarea::placeholder {
     width: 100%;
   }
 
-  .stats-table {
-    min-width: 590px;
+  .stats-table th,
+  .stats-table td {
+    padding: var(--spacing-xs);
   }
 
   .login-card {
-    padding: 32px 23px 26px;
+    padding: 32px 24px 28px;
   }
 }
 
@@ -1029,7 +1030,7 @@ textarea::placeholder {
   flex-direction: column;
   align-items: center;
   gap: 28px;
-  padding: 17px 0;
+  padding: 18px 0;
   background: var(--color-control-dark);
   color: var(--color-on-primary);
 }
@@ -1053,9 +1054,9 @@ textarea::placeholder {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   color: #c7c5bd;
-  font-size: 11px;
+  font-size: 12px;
   transition: background-color 120ms ease, color 120ms ease;
 }
 
@@ -1070,7 +1071,7 @@ textarea::placeholder {
   height: 18px;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 3px;
+  gap: 4px;
 }
 
 .rail-grid-icon i {
@@ -1099,7 +1100,7 @@ textarea::placeholder {
 }
 
 .topbar-context {
-  margin-left: 14px;
+  margin-left: 16px;
   color: var(--color-ink-subtle);
   font-size: 12px;
 }
@@ -1112,16 +1113,19 @@ textarea::placeholder {
 .page-content.class-home {
   width: min(100%, 1600px);
   margin: 0 auto;
-  padding: 32px clamp(22px, 3vw, 48px) 64px;
+  padding: 32px var(--page-gutter) 64px;
 }
 
 .dashboard-heading {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
+  gap: var(--spacing-md);
   padding-bottom: 24px;
 }
 
 .dashboard-heading h1 {
-  margin: 7px 0 4px;
+  margin: 0;
   font-size: 30px;
   letter-spacing: -0.7px;
 }
@@ -1156,7 +1160,7 @@ textarea::placeholder {
 .search-box {
   width: min(100%, 280px);
   height: 36px;
-  padding: 0 11px;
+  padding: 0 12px;
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-sm);
   background: var(--color-surface-card);
@@ -1206,7 +1210,7 @@ textarea::placeholder {
 
 .class-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
   border: 0;
 }
 
@@ -1215,7 +1219,7 @@ textarea::placeholder {
   position: relative;
   min-height: 150px;
   overflow: hidden;
-  padding: 16px 18px 14px;
+  padding: 16px 18px 16px;
   border: 0;
   border-radius: var(--radius-lg);
   background: linear-gradient(125deg, #8375f1, #a58aff);
@@ -1265,7 +1269,7 @@ textarea::placeholder {
 
 .class-card-menu {
   letter-spacing: 2px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .class-card-top {
@@ -1274,12 +1278,12 @@ textarea::placeholder {
 }
 
 .class-chip {
-  padding: 2px 8px;
+  padding: 4px 8px;
   border: 1px solid rgb(255 255 255 / 45%);
   border-radius: var(--radius-full);
   background: rgb(255 255 255 / 13%);
   color: white;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .class-card .arrow {
@@ -1287,7 +1291,7 @@ textarea::placeholder {
 }
 
 .class-card h3 {
-  margin: 24px 0 5px;
+  margin: 24px 0 6px;
   font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.25px;
@@ -1296,7 +1300,7 @@ textarea::placeholder {
 .class-card h2 {
   position: relative;
   z-index: 1;
-  margin: 22px 0 5px;
+  margin: 24px 0 6px;
   color: white;
   font-size: 19px;
   line-height: 1.35;
@@ -1319,7 +1323,7 @@ textarea::placeholder {
   position: relative;
   z-index: 1;
   margin-top: auto;
-  padding-top: 13px;
+  padding-top: 16px;
   display: flex;
   justify-content: space-between;
   color: rgb(255 255 255 / 94%);
@@ -1343,7 +1347,7 @@ textarea::placeholder {
 }
 
 .empty-state .button {
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 .create-dialog {
@@ -1352,7 +1356,7 @@ textarea::placeholder {
   background: var(--color-canvas);
   color: var(--color-ink);
   width: min(100%, 480px);
-  padding: 25px;
+  padding: 28px;
   border-radius: var(--radius-md);
 }
 
@@ -1367,7 +1371,7 @@ textarea::placeholder {
 }
 
 .dialog-topline h2 {
-  margin: 5px 0 0;
+  margin: 6px 0 0;
 }
 
 .dialog-close {
@@ -1383,14 +1387,14 @@ textarea::placeholder {
 }
 
 .dialog-intro {
-  margin: 12px 0 22px;
+  margin: 12px 0 24px;
   color: var(--color-ink-muted);
   font-size: 13px;
 }
 
 .create-class-form {
   grid-template-columns: 1fr;
-  gap: 17px;
+  gap: 18px;
 }
 
 .create-class-form .form-field > span {
@@ -1404,7 +1408,7 @@ textarea::placeholder {
 }
 
 .create-class-form .dialog-actions {
-  margin-top: 5px;
+  margin-top: 6px;
 }
 
 @media (max-width: 1050px) {
@@ -1434,7 +1438,7 @@ textarea::placeholder {
 
   .rail-link {
     min-height: 42px;
-    padding: 0 14px;
+    padding: 0 16px;
     flex-direction: row;
     border-radius: var(--radius-sm);
   }
@@ -1449,11 +1453,7 @@ textarea::placeholder {
   }
 
   .page-content.class-home {
-    padding: 27px 20px 48px;
-  }
-
-  .dashboard-heading {
-    gap: 16px;
+    padding: 28px 20px 48px;
   }
 
   .dashboard-heading > .button {
@@ -1476,13 +1476,13 @@ textarea::placeholder {
 
   .class-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 12px;
   }
 
   .class-card,
   .class-card + .class-card {
     min-height: 145px;
-    padding: 14px;
+    padding: 16px;
   }
 
   .class-card h2 {
@@ -1492,13 +1492,14 @@ textarea::placeholder {
 }
 
 @media (max-width: 440px) {
-  .dashboard-heading {
-    align-items: start;
+  .task-row {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
   }
 
   .dashboard-heading > .button {
     min-height: 34px;
-    padding: 0 11px;
+    padding: 0 12px;
     font-size: 12px;
   }
 

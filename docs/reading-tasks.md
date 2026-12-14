@@ -1,6 +1,6 @@
 # 阅读任务模块
 
-更新日期：2026-12-13
+更新日期：2026-12-14
 
 老师在班级发布阅读任务，学生打开任务查看要求，点击「开始阅读」后加载正文并计时。学生可以选词查词典，按释义加入学习，在个人学习页翻卡并评分。完整词库导入和端到端验收仍待完成。
 
@@ -8,7 +8,7 @@
 
 ## 下次从这里继续
 
-阅读模块的集成分支为 `feature/reading-tasks`。下一步补充取卡和评分异常场景测试，恢复联调后验证建卡、取卡和评分日志。见[最新交接](reading-tasks/handoff.md#本轮交接)与[验收清单](reading-tasks/acceptance.md)。
+阅读模块的集成分支为 `feature/reading-tasks`。先按[本地验收清单](reading-tasks/acceptance.md#本地验收)复核教师发布、学生阅读和统计页面，再验证建卡、取卡和评分日志。见[最新交接](reading-tasks/handoff.md#本轮交接)。
 
 词典官方 ID 与 Epoch 毫秒时间采用 `BIGINT`，内部外键采用 `ON DELETE RESTRICT`，已确认。复习取卡返回独立的 `card.content`，前端用固定模板组织正反面。卡片字段去掉 Audio，可空文本固定返回 `null`，英美音标分别提供，公开标量 ID 使用 JSON 数字。[表设计](reading-tasks/data-model.md#postgresql-适配) · [复习卡片内容](reading-tasks/review.md#复习卡片内容)
 
