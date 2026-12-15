@@ -2,6 +2,12 @@
 
 ## 本轮交接
 
+### 2026-12-15 本地浏览器验收
+
+已在本机空词典导入 [演示词条](../../docker/pg/demo/reading.sql)，仅供开发库使用。脚本检测到已有词条会跳过，正式词库请另用独立数据库。Windows 在 server 目录运行 `.venv\Scripts\python.exe -m uvicorn main:app --app-dir src --reload --reload-dir src`，省略 reload 时当前环境的 ProactorEventLoop 与 psycopg 不兼容。前端代理 /healthz 已返回 200。
+
+教师发布 “I left the bank at five. Then I sat on the bank of the river.”，学生查询第二个 bank，选择「河岸」加入学习。检查翻卡例句是否为 “We sat on the bank of the river.”，评分后回教师端核对统计。浏览器流程待验收。
+
 ### 2026-12-15 PostgreSQL 与 Redis 联调通过
 
 在隔离的 Testcontainers 环境中，学习、阅读、认证、班级共 132 个测试通过（29 条警告）。草稿并发测试已复用公共的用例前清理逻辑，避免把前一用例留下的任务计入总数。在 server 目录按本次顺序复测：
@@ -54,7 +60,7 @@
 
 ## 后续顺序
 
-1. 为浏览器验收准备可选的多义词样例，保留开发库旧卷，避免与正式词库 ID 冲突。
+1. 使用上方演示词条验证多义词选择与翻卡内容。
 2. 按[验收清单](acceptance.md)用教师和学生账号复核页面、计时、建卡和评分。评分请求不可自动重试。
 3. 完整词库待导入。离线测试加 `--noconftest`，集成测试必须加载 tests/conftest.py。
 
