@@ -2,8 +2,6 @@ import asyncio
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.engine import make_url
-from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from v1.classes.repo import ClassRepo
@@ -17,35 +15,17 @@ pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture
-async def database(postgres_container):
-    url = make_url(postgres_container.get_connection_url(driver="psycopg"))
-    if url.host in {"localhost", "::1"}:
-        url = url.set(host="127.0.0.1")
-    engine = create_async_engine(url, connect_args={"connect_timeout": 5})
-    try:
-        async with engine.begin() as connection:
-            teacher_id = (
-                await connection.execute(text("""
-                    INSERT INTO users (login_id, nickname, role, password_hash)
-                    VALUES ('draft_test', 'Teacher', 2, 'unused') RETURNING id
-                """))
-            ).scalar_one()
-            class_id = (
-                await connection.execute(
-                    text("INSERT INTO classes (owner, name) VALUES (:owner, 'Reading') RETURNING id"),
-                    {"owner": teacher_id},
-                )
-            ).scalar_one()
-        yield engine, {"class_id": class_id, "teacher_id": teacher_id}
-    finally:
-        try:
-            async with engine.begin() as connection:
-                await connection.execute(text("""
-                    TRUNCATE articles, reading_tasks, reading_stats, classes, users
-                    RESTART IDENTITY CASCADE
-                """))
-        finally:
-            await engine.dispose()
+async def database(backend):
+    async with backend.engine.begin() as connection:
+        teacher_id = await connection.scalar(text("""
+            INSERT INTO users (login_id, nickname, role, password_hash)
+            VALUES ('draft_test', 'Teacher', 2, 'unused') RETURNING id
+        """))
+        class_id = await connection.scalar(
+            text("INSERT INTO classes (owner, name) VALUES (:owner, 'Reading') RETURNING id"),
+            {"owner": teacher_id},
+        )
+    return backend.engine, {"class_id": class_id, "teacher_id": teacher_id}
 
 
 class PausingClassRepo(ClassRepo):

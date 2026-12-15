@@ -20,6 +20,7 @@ from v1.auth import router as auth_router
 from v1.classes import router as classes_router
 from v1.reading_tasks import router as reading_tasks_router
 from v1.reading_tasks.http_errors import register_reading_task_errors
+from v1.study import router as study_router
 
 
 AnyIOBackend = tuple[str, dict[str, Callable[[], asyncio.AbstractEventLoop]]]
@@ -41,23 +42,15 @@ def anyio_backend() -> AnyIOBackend:
 
 @pytest.fixture(scope="session")
 def postgres_container() -> Iterator[PostgresContainer]:
-    schema_path = (
-        Path(__file__).resolve().parents[2]
-        / "docker"
-        / "pg"
-        / "init-scripts"
-        / "000_schema.sql"
-    )
-    if not schema_path.is_file():
-        raise FileNotFoundError(f"PostgreSQL schema file not found: {schema_path}")
-
-    with PostgresContainer(
-        "postgres:18.6-alpine", driver="psycopg"
-    ).with_volume_mapping(
-        str(schema_path),
-        "/docker-entrypoint-initdb.d/000_schema.sql",
-        mode="ro",
-    ) as container:
+    scripts = Path(__file__).resolve().parents[2] / "docker" / "pg" / "init-scripts"
+    container = PostgresContainer("postgres:18.6-alpine", driver="psycopg")
+    # Keep local demo accounts out of the isolated test database.
+    for name in ("000_schema.sql", "001_learning.sql", "002_review.sql"):
+        path = scripts / name
+        if not path.is_file():
+            raise FileNotFoundError(path)
+        container.with_volume_mapping(str(path), f"/docker-entrypoint-initdb.d/{name}", mode="ro")
+    with container:
         yield container
 
 
@@ -111,6 +104,7 @@ async def app_backend(
     app.include_router(auth_router.router, prefix="/v1")
     app.include_router(classes_router.router, prefix="/v1")
     app.include_router(reading_tasks_router.router, prefix="/v1")
+    app.include_router(study_router.router, prefix="/v1")
 
     @app.get("/healthz")
     async def healthz() -> Response:
