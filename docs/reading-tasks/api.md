@@ -209,7 +209,7 @@
 
 - 概览汇总当前学生所有个人卡片。`totalCount` 为全部卡片数，`dueCount` 包含已到期的学习、重学和复习卡，`newCount` 为从未复习的新卡，`earlyCount` 为东八区当天稍后到期的学习或重学卡。概览只读，不修改调度状态。
 - 统一使用同一次服务端时间 `T` 和东八区当日次日零点 `D`。`dueCount` 为 `queue IN (1, 2)` 且 `due <= T`。`newCount` 为 `queue = 0`。`earlyCount` 为 `queue = 1` 且 `T < due < D`。到期卡按 `due`、`id` 升序，新卡按 `created_at`、`id` 升序，提前卡按 `due`、`id` 升序。
-- 普通取卡先选已到期卡，再选新卡。`mode: "early"` 只在没有普通到期卡或新卡可取时选当天稍后到期的学习或重学卡。候选为空时返回 `{"card":null}`。跨越东八区零点后重新计算日期范围。
+- 普通取卡依次选已到期卡、新卡、当天稍后到期的学习或重学卡。前端只用 `normal`。兼容旧客户端的 `early` 仅在前两组为空时取第三组。没有候选时返回 `{"card":null}`。
 - 成功取卡响应包含数字 `cardId`、数字 `senseId` 和 `content`。例句按 `exp_id` 升序完整返回，前端默认显示前三条，其余例句通过「查看更多例句」展开。无例句时显示目标词和可用音标。
 - React 前端在显示卡片时开始计时，提交评分时发送 `durationMs`。服务端使用当前评分时间更新 FSRS 状态，将客户端耗时存入 `review_logs.duration_ms`。
 - `rating` 使用整数 `1` 至 `4`，依次对应 `Again`、`Hard`、`Good`、`Easy`。评分请求只接受 `cardId`、`rating`、`durationMs`，未知字段、缺字段、类型错误、非正整数 `cardId`、负耗时或范围外评分返回 `422` 和字段校验 `detail` 数组。

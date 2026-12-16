@@ -63,7 +63,7 @@ class Review(BaseModel):
     durationMs: int = Field(ge=0, le=2**63 - 1)
 
 
-# In early mode, ordinary cards still win the ranking and block an early draw.
+# Normal draws exhaust today's queue. Legacy early requests only accept priority 2.
 DRAW = text("""
     WITH candidate AS (
         SELECT id, sense_id, target_word,
@@ -71,7 +71,7 @@ DRAW = text("""
         FROM learning_cards
         WHERE student_id = :student AND (
             queue = 0 OR (queue IN (1, 2) AND due <= :now)
-            OR (:early AND queue = 1 AND due > :now AND due < :midnight)
+            OR (queue = 1 AND due > :now AND due < :midnight)
         )
         ORDER BY priority, CASE WHEN queue = 0 THEN created_at ELSE due END, id LIMIT 1
     )

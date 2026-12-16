@@ -95,6 +95,7 @@ async def test_new_card_blocks_early_draw(backend, student, monkeypatch):
     overview = await client.get("/v1/study/overview")
     assert overview.json()["earlyCount"] == 1
     url = "/v1/study:draw"
+    assert (await client.post(url, json={"mode": "normal"})).json()["card"]["cardId"] == early
     assert (await client.post(url, json={"mode": "early"})).json()["card"]["cardId"] == early
 
     new = await add_card(backend.engine, student, 2)
