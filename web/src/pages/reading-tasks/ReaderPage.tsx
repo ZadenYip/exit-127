@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, ApiError, errorMessage, formatDate, type ReadingTask } from '../../services/api'
@@ -15,7 +16,6 @@ function Reader({ classId, taskId }: { classId: number; taskId: number }) {
   const navigate = useNavigate()
   const { setUser } = useAuth()
   const [params] = useSearchParams()
-  const dialog = useRef<HTMLDialogElement>(null)
   const mounted = useRef(false)
   useEffect(() => {
     mounted.current = true
@@ -104,11 +104,14 @@ function Reader({ classId, taskId }: { classId: number; taskId: number }) {
     }
   }, [reading, stopped, classId, taskId, windowId, handleFailure])
 
-  const requirements = <p className="reader-requirements">{task?.requirements || '暂无要求'}</p>
+  const requirements = <section className="reader-brief">
+    <h2>阅读要求</h2>
+    <p className="reader-requirements">{task?.requirements || '暂无额外要求'}</p>
+  </section>
   return <main className="page-content reader">
     <div className="reader-tools">
       <Link to={`/classes/${classId}?page=${Number(params.get('page')) || 1}`}>← 返回任务列表</Link>
-      {reading && <button className="button button-quiet button-small" onClick={() => dialog.current?.showModal()}>阅读要求</button>}
+      {task && <time dateTime={task.publishTime}>发布于 {formatDate(task.publishTime)}</time>}
     </div>
     {error && <ErrorPanel message={error} retryLabel={stopped ? '刷新页面' : '重试'} onRetry={() => {
       if (stopped) window.location.reload()
@@ -117,21 +120,18 @@ function Reader({ classId, taskId }: { classId: number; taskId: number }) {
     }} />}
     {warning && <Notice tone="info">{warning}</Notice>}
     {!task && !error && <LoadingInline label="正在读取任务" />}
-    {task && <article>
-      <time dateTime={task.publishTime}>发布于 {formatDate(task.publishTime)}</time>
-      <h1>{task.title}</h1>
-      {reading ? <DictionaryText classId={classId} taskId={taskId} content={task.content ?? ''} onFailure={handleFailure} /> : <>
-        <h2>阅读要求</h2>
-        {requirements}
-        {!error && <button className="button button-primary" disabled={starting} onClick={start}>
-          {starting ? '正在打开正文…' : '开始阅读'}
-        </button>}
+    {task && <div className="reader-layout">
+      {reading ? <DictionaryText classId={classId} taskId={taskId} title={task.title}
+        content={task.content ?? ''} onFailure={handleFailure} requirements={requirements} /> : <>
+        <article>
+          <h1>{task.title}</h1>
+          <p className="dictionary-hint">开始后将显示正文并记录阅读时长。</p>
+          {!error && <Button type="primary" disabled={starting} onClick={start}>
+            {starting ? '正在打开正文…' : '开始阅读'}
+          </Button>}
+        </article>
+        <aside>{requirements}</aside>
       </>}
-    </article>}
-    <dialog ref={dialog} className="create-dialog" aria-labelledby="reader-heading">
-      <h2 id="reader-heading">阅读要求</h2>
-      {requirements}
-      <button className="button button-primary" onClick={() => dialog.current?.close()}>继续阅读</button>
-    </dialog>
+    </div>}
   </main>
 }

@@ -1,5 +1,7 @@
+import { SearchOutlined } from '@ant-design/icons'
+import { Button, Card, Tag, Input, Modal } from 'antd'
 import { useAuth } from '../auth/AuthContext'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, errorMessage, type ClassRoom } from '../../services/api'
 import { ErrorPanel, LoadingInline, Notice } from '../../components/common/ui'
@@ -15,7 +17,7 @@ export default function HomePage() {
   const [query, setQuery] = useState('')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const dialog = useRef<HTMLDialogElement>(null)
+  const [open, setOpen] = useState(false)
 
   async function loadClasses() {
     setLoading(true)
@@ -39,7 +41,7 @@ export default function HomePage() {
     setDescription('')
     setCreateError('')
     setCreatedName('')
-    dialog.current?.showModal()
+    setOpen(true)
   }
 
   async function createClass(event: FormEvent<HTMLFormElement>) {
@@ -52,7 +54,7 @@ export default function HomePage() {
       setClasses((current) => [created, ...current])
       setQuery('')
       setCreatedName(created.name)
-      dialog.current?.close()
+      setOpen(false)
     } catch (caught) {
       setCreateError(errorMessage(caught))
     } finally {
@@ -64,9 +66,9 @@ export default function HomePage() {
     <main className="page-content class-home">
       <div className="dashboard-heading">
         <h1>我的班级</h1>
-        {teacher && <button className="button button-primary" disabled={loading || !!loadError} onClick={openCreateDialog}>
+        {teacher && <Button type="primary" disabled={loading || !!loadError} onClick={openCreateDialog}>
           <span aria-hidden="true">＋</span> 创建班级
-        </button>}
+        </Button>}
       </div>
 
       {loading ? <LoadingInline label="正在读取班级" /> : loadError ? (
@@ -74,10 +76,7 @@ export default function HomePage() {
       ) : (
         <>
           <div className="classes-toolbar">
-            <label className="search-box">
-              <span className="search-icon" aria-hidden="true" />
-              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索班级" aria-label="搜索班级" />
-            </label>
+            <Input className="search-box" allowClear prefix={<SearchOutlined />} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索班级" aria-label="搜索班级" />
             <span className="class-count">{visibleClasses.length} 个班级</span>
           </div>
           {createdName && <Notice tone="success">已创建「{createdName}」</Notice>}
@@ -92,13 +91,12 @@ export default function HomePage() {
             <div className="class-grid">
               {visibleClasses.map((classroom) => (
                 <Link className="class-card" key={classroom.id} to={`/classes/${classroom.id}`}>
-                  <div className="class-card-topline">
-                    <span className="class-chip">班级</span>
-                    <span className="class-card-menu" aria-hidden="true">•••</span>
-                  </div>
-                  <h2>{classroom.name}</h2>
-                  {classroom.description && <p>{classroom.description}</p>}
-                  <div className="class-card-footer"><span>进入班级</span><span className="class-card-arrow" aria-hidden="true">→</span></div>
+                  <Card hoverable>
+                    <Tag color="blue">班级</Tag>
+                    <h2>{classroom.name}</h2>
+                    {classroom.description && <p>{classroom.description}</p>}
+                    <div className="class-card-footer"><span>进入班级</span><span className="class-card-arrow" aria-hidden="true">→</span></div>
+                  </Card>
                 </Link>
               ))}
             </div>
@@ -106,29 +104,24 @@ export default function HomePage() {
         </>
       )}
 
-      {teacher && <dialog
-        ref={dialog}
-        className="create-dialog"
-        aria-labelledby="create-class-title"
-        onCancel={(event) => { if (creating) event.preventDefault() }}
-      >
-        <h2 id="create-class-title">创建班级</h2>
+      {teacher && <Modal open={open} title="创建班级" footer={null} destroyOnHidden
+        onCancel={() => { if (!creating) setOpen(false) }}>
         <form className="create-class-form" onSubmit={createClass}>
           <label className="form-field">
             <span>班级名称</span>
-            <input required autoFocus maxLength={16} value={name} onChange={(event) => setName(event.target.value)} placeholder="例如：高一英语 A 班" />
+            <Input required autoFocus maxLength={16} value={name} onChange={(event) => setName(event.target.value)} placeholder="例如：高一英语 A 班" />
           </label>
           <label className="form-field">
             <span>班级说明 <em>选填</em></span>
-            <input maxLength={128} value={description} onChange={(event) => setDescription(event.target.value)} />
+            <Input maxLength={128} value={description} onChange={(event) => setDescription(event.target.value)} />
           </label>
           {createError && <Notice tone="error">{createError}</Notice>}
           <div className="dialog-actions">
-            <button type="button" className="button button-quiet" disabled={creating} onClick={() => dialog.current?.close()}>取消</button>
-            <button className="button button-primary" disabled={creating || !name.trim()}>{creating ? '正在创建…' : '创建班级'}</button>
+            <Button disabled={creating} onClick={() => setOpen(false)}>取消</Button>
+            <Button type="primary" htmlType="submit" disabled={creating || !name.trim()}>{creating ? '正在创建…' : '创建班级'}</Button>
           </div>
         </form>
-      </dialog>}
+      </Modal>}
     </main>
   )
 }

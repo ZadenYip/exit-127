@@ -2,68 +2,63 @@
 
 ## 本轮交接
 
-### 2026-12-15 本地浏览器验收
+**下次从这里开始。** 前端已迁移到 Ant Design 6，阅读页优先服务电脑端，今天未毕业的卡片直接进入普通学习队列。下一步用真实账号联调。
 
-已在本机空词典导入 [演示词条](../../docker/pg/demo/reading.sql)，仅供开发库使用。脚本检测到已有词条会跳过，正式词库请另用独立数据库。Windows 在 server 目录运行 `.venv\Scripts\python.exe -m uvicorn main:app --app-dir src --reload --reload-dir src`，省略 reload 时当前环境的 ProactorEventLoop 与 psycopg 不兼容。前端代理 /healthz 已返回 200。
+### Ant Design 迁移
 
-教师发布 “I left the bank at five. Then I sat on the bank of the river.”，学生查询第二个 bank，选择「河岸」加入学习。检查翻卡例句是否为 “We sat on the bank of the river.”，评分后回教师端核对统计。浏览器流程待验收。
+- 先读 [AGENTS.md](../../AGENTS.md) 和 [DESIGN.md](../../DESIGN.md)。[main.tsx](../../web/src/main.tsx) 的 ConfigProvider 统一简体中文和主题，公共反馈、分页、发布确认放在 [ui.tsx](../../web/src/components/common/ui.tsx)。旧设计变量文件已移除。
+- 已安装 antd 6.7.4 和 @ant-design/icons 6.3.4。若在新环境恢复依赖，在 web 目录使用 pnpm install --frozen-lockfile。导航已改到顶部，学生从「学习」入口进入。各业务页面按路由加载。
+- 本地模拟数据下检查过创建班级弹窗、桌面及窄屏阅读布局、仅一张当日学习卡的入口。下次重点复核真实登录、创建班级、草稿发布确认、词典切换与评分。不要把模拟页面验证当作真实接口验收。
 
-### 2026-12-15 PostgreSQL 与 Redis 联调通过
+### 恢复现场
 
-在隔离的 Testcontainers 环境中，学习、阅读、认证、班级共 132 个测试通过（29 条警告）。草稿并发测试已复用公共的用例前清理逻辑，避免把前一用例留下的任务计入总数。在 server 目录按本次顺序复测：
+1. 在仓库根目录阅读 [AGENTS.md](../../AGENTS.md)，运行 `git status -sb`、`git log -5 --oneline` 和 `git diff --stat`。继续在 `feature/reading-tasks` 开发，暂不合并到 main。
+2. 检查最近提交中的普通取卡规则与 Ant Design 迁移，保留用户原有的 `.gitignore` 改动。
+3. **用户自己启动前端、后端、PostgreSQL 和 Redis。** 未经明确要求不要代启动、重启服务或运行会拉起容器的 Testcontainers 测试。不要假设上次启动的服务仍在线。可直接做离线检查。
+
+## 后续顺序
+
+**第一件事：确认新版普通队列能连续学习。** 用户若已开始验收，优先处理反馈。若服务尚未启动，可先补普通取卡的离线回归测试，把下方的选卡顺序和零点边界固化下来。
+
+1. 学生仅剩一张今天稍后到期的学习或重学卡时，概览应显示待学 1 张，只有「开始学习」。点击立即取到该卡。评分后若仍在今日学习阶段，继续出卡，不要求等待或再次点击。若已毕业且下次到期在未来，不应立即出现。评分失败不得自动重试。
+2. 用下方样例复核桌面阅读。开始前不展示正文、不计时。开始后检查长文滚动、选词、切换单词、关闭释义和加入学习。核对右栏是否遮挡正文、正文阅读位置是否保持。窄屏检查换行和横向溢出。
+3. 确认用户同意启动隔离测试容器后，再复跑集成测试。记录实际结果，更新本页。完整词库导入、Compose 的 Nginx 同源代理和子路由刷新回退仍待完成。
+
+## 本轮改动位置
+
+| 位置 | 接手时要知道的行为 |
+| --- | --- |
+| [ReaderPage.tsx](../../web/src/pages/reading-tasks/ReaderPage.tsx)、[ReaderPage.css](../../web/src/pages/reading-tasks/ReaderPage.css)、[DictionaryText.tsx](../../web/src/pages/reading-tasks/DictionaryText.tsx) | 内容区最大 1280px，宽屏正文面板 872px、栏间 24px、右栏 384px。开始前右侧显示要求，开始后显示随文词典和要求。960px 及以下单栏。 |
+| [StudyPage.tsx](../../web/src/pages/study/StudyPage.tsx)、[ReviewSession.tsx](../../web/src/pages/study/ReviewSession.tsx)、[api.ts](../../web/src/services/api.ts) | 待学数为 `dueCount + newCount + earlyCount`。移除提前复习入口，首次和评分后都请求 `mode: "normal"`。 |
+| [router.py](../../server/src/v1/study/router.py)、[test_study_api.py](../../server/tests/v1/study/test_study_api.py) | 普通队列按已到期卡、新卡、当日稍后到期的学习或重学卡依次取卡。第三组限 `queue = 1` 且 `now < due < 北京时间次日零点`。保留旧客户端的 early 模式。调度算法未改。 |
+| [复习规则](review.md#选卡边界与概览)、[接口](api.md) | 前后端需同时使用新版。若概览有待学卡但点进去立刻退出，先检查后端是否仍按旧版 normal 过滤。 |
+
+## 演示数据与操作
+
+本地「阅读测试班」的教师为 `teacher01`，学生为 `student01`，初始密码均为 `123456`。使用不同浏览器会话。账号来自 [example.sql](../../docker/pg/init-scripts/example.sql)。本机开发库已导入 [bank 和 river 演示词条](../../docker/pg/demo/reading.sql)，无需重复导入。隔离测试库使用 read，二者数据不同。
+
+先找已有任务 **A Walk by the River**，缺失时再创建。正文为 “I left the bank at five. Then I sat on the bank of the river.”。选中第二个 bank，点「查词典」，选择「河岸」加入学习。翻卡例句应为 “We sat on the bank of the river.”。已添加过的释义不会重复建卡。教师端检查阅读时长、查词次数和新增释义数。
+
+## 验证记录
+
+- 12 月 16 日前端构建通过。静态样例检查了宽屏双栏和窄屏单栏。离线复习测试 21 项通过，另用内存 SQLite 临时验证了选卡顺序和跨日排除。新版尚未做真实页面联调，新增普通取卡集成断言未执行。
+- 12 月 15 日旧版在隔离 PostgreSQL、Redis 上通过 132 项测试，含查词建卡、评分回滚、教师发布与草稿并发。该结果早于今天的队列改动。
+
+在仓库根目录可执行以下离线检查：
+
+```powershell
+pnpm --dir web build
+Push-Location server
+.venv\Scripts\python.exe -m pytest --noconftest -o addopts= -q tests/v1/study/test_review.py tests/v1/study/test_overview.py
+Pop-Location
+```
+
+以下命令在 server 目录执行，**会启动临时数据库容器**，仅在用户明确要求后使用：
 
 ```powershell
 .venv\Scripts\python.exe -m pytest -o addopts= -q tests/v1/study tests/v1/reading_tasks tests/v1/auth tests/v1/classes
 ```
 
-新增的接口流程从 read 的两个释义中选择「攻读」，重复加入两次后只产生一张卡，查词和新增释义统计各为 1。取卡只返回所选释义的例句，评分后核对来源、复习次数、评分和耗时。样例只写入临时测试库，开发库没有导入词典。
-
-### 2026-12-15 复习接口集成测试
-
-测试应用已挂载个人学习路由。PostgreSQL 测试容器依次加载 000、001、002 三份建表脚本，跳过 example.sql。新增两个用例，分别验证新卡阻止提前取卡，以及日志写入失败后卡片整行不变、日志为空。后者移除临时约束后再独立提交一次评分，检查复习次数和日志耗时。
-
-提前取卡和评分回滚已在隔离容器通过。单独复测复习接口时，在 server 目录执行以下命令，无需清空开发库。
-
-```powershell
-.venv\Scripts\python.exe -m pytest -o addopts= -q tests/v1/study/test_study_api.py
-```
-
-### 2026-12-15 清空阅读要求
-
-新增服务层回归测试，确认单独提交空白阅读要求会清空该字段，同时保留标题、正文换行、正文更新时间和发布时间。沿用下方复测命令，两个文件共 17 个用例通过。测试模拟了仓储和事务，仍需在真实数据库保存后刷新页面复核。
-
-### 2026-12-14 编辑请求校验
-
-新增 6 个离线用例，覆盖空白草稿、已发布任务拒绝空白标题或正文、单独清空阅读要求，以及标题 50 字和正文 5,000 字的长度边界。与密码校验合跑共 16 个用例通过。下一步联调时，单独清空阅读要求并刷新，确认数据库保留原标题和正文。
-
-在 `server` 目录复测两个文件：
-
-```powershell
-.venv\Scripts\python.exe -m pytest --noconftest -o addopts= -q tests/v1/reading_tasks/test_editor_validation.py tests/v1/auth/test_password_length.py
-```
-
-### 2026-12-14 登录与注册校验
-
-新增 10 个离线用例，覆盖登录密码 6–16 位、注册密码 8–16 位的边界，全部通过。在 `server` 目录运行 `.venv\Scripts\python.exe -m pytest --noconftest -o addopts= -q tests/v1/auth/test_password_length.py` 可复测。
-
-本次只验证请求模型。下一步按[本地验收](acceptance.md#本地验收)分别登录教师和学生账号，确认双方看到同一个测试班。
-
-### 2026-12-14 教师工作台与本地测试数据
-
-草稿和已发布任务共用单栏编辑表单，阅读要求位于正文下方。班级页将人数移到班名旁，任务标题与发布时间共用一列，操作按钮单独占一列。统计表头为 12px，数据为 14px。后续修改遵循根目录 AGENTS.md 的字号和间距规则。
-
-本地测试数据脚本已连续执行两次，首次创建两个用户、一个班级和一条入班记录，第二次均新增零行。登录密码长度调整为 6–16 位，注册仍为 8–16 位。前端构建通过，完整双角色流程和最终版页面仍需按[本地验收清单](acceptance.md#本地验收)复核。
-
-### 阅读与复习进度
-
-在 `feature/reading-tasks` 继续开发，暂不合并到 `main`。阅读、查词建卡和 FSRS 复习已实现，31 个离线用例通过，数据库和浏览器流程待验收。
-
-## 后续顺序
-
-1. 使用上方演示词条验证多义词选择与翻卡内容。
-2. 按[验收清单](acceptance.md)用教师和学生账号复核页面、计时、建卡和评分。评分请求不可自动重试。
-3. 完整词库待导入。离线测试加 `--noconftest`，集成测试必须加载 tests/conftest.py。
-
 ## 前端运行与演示部署
 
-本地使用 Vite 代理。Compose 演示仍需完成 Nginx 同源代理和子路由刷新回退。
+本地 Vite 通过 `/v1`、`/healthz` 代理到 8000。Windows 上用户之前在 server 目录使用 `.venv\Scripts\python.exe -m uvicorn main:app --app-dir src --reload --reload-dir src`。省略 reload 时曾遇到 psycopg 与 ProactorEventLoop 不兼容。更多场景见[验收清单](acceptance.md)。

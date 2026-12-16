@@ -21,6 +21,6 @@ export default function LogoutPage() {
     return () => { cancelled = true }
   }, [navigate, setUser])
 
-  if (error) return <main className="notice-page"><Notice tone="error">{error}</Notice><Link className="button button-quiet" to="/">返回工作台</Link></main>
+  if (error) return <main className="notice-page"><Notice tone="error">{error}</Notice><Link className="action-link" to="/">返回工作台</Link></main>
   return <main className="login-page"><LoadingScreen label="正在安全退出" /></main>
 }

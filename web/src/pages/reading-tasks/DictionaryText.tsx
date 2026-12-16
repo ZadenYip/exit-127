@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { Button } from 'antd'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, type DictionaryEntry } from '../../services/api'
 import { Notice } from '../../components/common/ui'
 
@@ -6,12 +7,14 @@ type Props = {
   classId: number
   taskId: number
   content: string
+  title: string
+  requirements: ReactNode
   onFailure: (cause: unknown) => void
 }
 
-export default function DictionaryText({ classId, taskId, content, onFailure }: Props) {
+export default function DictionaryText({ classId, taskId, title, content, requirements, onFailure }: Props) {
   const article = useRef<HTMLDivElement>(null)
-  const dialog = useRef<HTMLDialogElement>(null)
+  const panel = useRef<HTMLElement>(null)
   const version = useRef(0)
   const [selection, setSelection] = useState('')
   const [word, setWord] = useState('')
@@ -22,7 +25,6 @@ export default function DictionaryText({ classId, taskId, content, onFailure }: 
   useEffect(() => {
     function select() {
       const range = document.getSelection()
-      if (dialog.current?.open) return
       const value = range?.toString().trim() ?? ''
       const valid = article.current?.contains(range?.anchorNode ?? null)
         && article.current.contains(range?.focusNode ?? null)
@@ -39,7 +41,7 @@ export default function DictionaryText({ classId, taskId, content, onFailure }: 
 
   function failedAccess(error: unknown) {
     if (error instanceof ApiError && (error.status === 401 || error.code === 'READING_TASK_NOT_FOUND')) {
-      dialog.current?.close()
+      setWord('')
       onFailure(error)
       return true
     }
@@ -49,10 +51,16 @@ export default function DictionaryText({ classId, taskId, content, onFailure }: 
   async function lookup(value: string) {
     const id = ++version.current
     setWord(value)
+    setSelection('')
     setStates({})
     setEntry(undefined)
     setMessage('')
-    dialog.current?.showModal()
+    if (panel.current) {
+      panel.current.scrollTop = 0
+      if (window.matchMedia('(max-width: 960px)').matches) {
+        panel.current.scrollIntoView({ block: 'start' })
+      }
+    }
     try {
       const result = await api.lookupWord(classId, taskId, value)
       if (id === version.current) setEntry(result)
@@ -82,45 +90,58 @@ export default function DictionaryText({ classId, taskId, content, onFailure }: 
   }
 
   return <>
-    <p className="dictionary-hint">选中正文中的英文单词，即可查词典。</p>
-    <div ref={article} className="reader-text">{content}</div>
-    {selection && <button className="button button-primary dictionary-trigger"
-      onMouseDown={event => event.preventDefault()} onClick={() => lookup(selection)}>
-      查词典 · {selection}
-    </button>}
-    <dialog className="create-dialog dictionary" ref={dialog} aria-labelledby="dictionary-title"
-      onClose={() => { version.current++; setSelection(''); document.getSelection()?.removeAllRanges() }}>
-      <header>
-        <h2 id="dictionary-title">{word}{entry && entry.word !== word && <> → {entry.word}</>}</h2>
-        <button className="button button-quiet button-small" onClick={() => dialog.current?.close()}>关闭</button>
-      </header>
-      {message && <Notice tone="error">{message}</Notice>}
-      {entry === undefined && (message
-        ? <button className="button button-quiet" onClick={() => lookup(word)}>重试</button>
-        : <p role="status">正在查询…</p>)}
-      {entry === null && <p>未找到「{word}」</p>}
-      {entry?.phoneticSymbol.bre && <p>英 {entry.phoneticSymbol.bre}</p>}
-      {entry?.phoneticSymbol.ame && <p>美 {entry.phoneticSymbol.ame}</p>}
-      {entry?.senses.length === 0 && <p>暂无释义</p>}
-      {entry?.senses.map((group, index) => <section key={group.definitions[0]?.defId ?? `empty-${index}`}>
-        {group.partOfSpeech && <h3>{group.partOfSpeech}</h3>}
-        {group.definitions.map(({ defId, definition, examples }) => (
-          <div className="dictionary-row" key={defId}>
-            <div>
-              {definition.src && <p>{definition.src}</p>}
-              {definition.target && <p>{definition.target}</p>}
-              {!definition.src && !definition.target && <p>暂无释义</p>}
-              {examples.length > 0 && <details>
-                <summary>例句（{examples.length}）</summary>
-                {examples.map(({ src, target }, i) => <p key={i}>{src} {target}</p>)}
-              </details>}
-            </div>
-            <button className="button button-quiet button-small" disabled={!!states[defId]} onClick={() => add(defId)}>
-              {states[defId] === 'added' ? '已加入' : states[defId] ? '加入中…' : '加入学习'}
-            </button>
-          </div>
-        ))}
-      </section>)}
-    </dialog>
+    <article>
+      <h1>{title}</h1>
+      <div ref={article} className="reader-text">{content}</div>
+    </article>
+    <aside className="reader-side" ref={panel}>
+      <section className="dictionary" aria-label="随文词典">
+        <h2>随文词典</h2>
+        {!word && <p className="dictionary-hint">选中正文中的英文单词，点击「查词典」查看释义和例句。</p>}
+        {selection && <Button type="primary" className="dictionary-trigger"
+          onMouseDown={event => event.preventDefault()} onClick={() => lookup(selection)}>
+          查词典 · {selection}
+        </Button>}
+        {word && <div aria-live="polite">
+          <header>
+            <h2 id="dictionary-title">{word}{entry && entry.word !== word && <> → {entry.word}</>}</h2>
+            <Button onClick={() => {
+              version.current++
+              setWord('')
+              setSelection('')
+              document.getSelection()?.removeAllRanges()
+            }}>关闭</Button>
+          </header>
+          {message && <Notice tone="error">{message}</Notice>}
+          {entry === undefined && (message
+            ? <Button onClick={() => lookup(word)}>重试</Button>
+            : <p role="status">正在查询…</p>)}
+          {entry === null && <p>未找到「{word}」</p>}
+          {entry?.phoneticSymbol.bre && <p>英 {entry.phoneticSymbol.bre}</p>}
+          {entry?.phoneticSymbol.ame && <p>美 {entry.phoneticSymbol.ame}</p>}
+          {entry?.senses.length === 0 && <p>暂无释义</p>}
+          {entry?.senses.map((group, index) => <section key={group.definitions[0]?.defId ?? `empty-${index}`}>
+            {group.partOfSpeech && <h3>{group.partOfSpeech}</h3>}
+            {group.definitions.map(({ defId, definition, examples }) => (
+              <div className="dictionary-row" key={defId}>
+                <div>
+                  {definition.src && <p>{definition.src}</p>}
+                  {definition.target && <p>{definition.target}</p>}
+                  {!definition.src && !definition.target && <p>暂无释义</p>}
+                  {examples.length > 0 && <details>
+                    <summary>例句（{examples.length}）</summary>
+                    {examples.map(({ src, target }, i) => <p key={i}>{src} {target}</p>)}
+                  </details>}
+                </div>
+                <Button disabled={!!states[defId]} onClick={() => add(defId)}>
+                  {states[defId] === 'added' ? '已加入' : states[defId] ? '加入中…' : '加入学习'}
+                </Button>
+              </div>
+            ))}
+          </section>)}
+        </div>}
+      </section>
+      {requirements}
+    </aside>
   </>
 }

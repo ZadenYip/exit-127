@@ -1,52 +1,21 @@
-.study-word h2 {
-  font: 500 clamp(32px, 5vw, 54px)/1.2 var(--font-display-serif), Georgia, serif;
-  overflow-wrap: anywhere;
-}
-
-.study-word > div, .study-word > section {
-  padding-block: 16px;
-  border-top: 1px solid var(--color-hairline);
-  overflow-wrap: anywhere;
-}
-
-.study-word footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+.page-content.study-page { max-width: calc(960px + 2 * var(--page-gutter)); }
+.study-page p { color: var(--ant-color-text-secondary); margin-block: 12px; }
+.study-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
   margin-block: 24px;
 }
 
-.page-content.study-page {
-  max-width: 760px;
-  margin-inline: auto;
-}
-
-.study-page p {
-  color: var(--color-ink-muted);
-}
-
-.study-page dl {
-  margin-block: 32px;
-}
-
-.study-page dl div {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
+.study-word h2 { font-size: 40px; overflow-wrap: anywhere; }
+.study-word .ant-card-body > :is(div,section) {
   padding-block: 16px;
-  border-top: 1px solid var(--color-hairline);
+  border-top: 1px solid var(--ant-color-border-secondary);
+  overflow-wrap: anywhere;
 }
 
-.study-page dd {
-  margin: 0;
-  font-size: 24px;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-ink);
-}
+.study-word footer { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 
-@media (max-width: 760px) {
-  .app-rail nav {
-    display: flex;
-  }
+@media (max-width: 640px) {
+  .study-metrics { grid-template-columns: 1fr; }
 }

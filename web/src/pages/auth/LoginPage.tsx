@@ -1,3 +1,4 @@
+import { Button, Card, Input } from 'antd'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api, errorMessage } from '../../services/api'
@@ -34,22 +35,21 @@ export default function LoginPage() {
 
   return (
     <main className="login-page">
-      <section className="login-card">
-        <div className="eyebrow">READING TASKS</div>
+      <Card className="login-card">
         <h1>欢迎回来</h1>
         <p className="login-intro">登录后进入班级，查看阅读任务和进度。</p>
         <form className="login-form" onSubmit={submit}>
           <label className="field-label" htmlFor="login-id">登录 ID</label>
-          <input id="login-id" autoComplete="username" required minLength={3} maxLength={16} value={logId} onChange={(event) => setLogId(event.target.value)} />
+          <Input id="login-id" autoComplete="username" required minLength={3} maxLength={16} value={logId} onChange={(event) => setLogId(event.target.value)} />
           <label className="field-label" htmlFor="login-password">密码</label>
-          <input id="login-password" type="password" autoComplete="current-password" required minLength={6} maxLength={16} value={password} onChange={(event) => setPassword(event.target.value)} />
+          <Input.Password id="login-password" autoComplete="current-password" required minLength={6} maxLength={16} value={password} onChange={(event) => setPassword(event.target.value)} />
           {error && <Notice tone="error">{error}</Notice>}
-          <button className="button button-primary login-submit" disabled={busy}>
+          <Button type="primary" block htmlType="submit" loading={busy}>
             {busy ? '正在登录…' : '登录'}
-          </button>
+          </Button>
         </form>
         <p className="login-footnote">如需账户帮助，请联系系统管理员。</p>
-      </section>
+      </Card>
     </main>
   )
 }

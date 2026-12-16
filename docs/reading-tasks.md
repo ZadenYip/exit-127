@@ -1,6 +1,8 @@
 # 阅读任务模块
 
-更新日期：2026-12-14
+更新日期：2026-12-16
+
+**下次对话请先读[阅读任务交接](reading-tasks/handoff.md#本轮交接)**，核对未提交的桌面阅读与学习队列改动，再按交接中的顺序继续。
 
 老师在班级发布阅读任务，学生打开任务查看要求，点击「开始阅读」后加载正文并计时。学生可以选词查词典，按释义加入学习，在个人学习页翻卡并评分。完整词库导入和端到端验收仍待完成。
 
@@ -30,5 +32,5 @@
 
 - `000_schema.sql` 定义阅读任务和统计表，草稿并发事务在早期测试中通过。`001_learning.sql` 定义词典四表和学习卡片表，`002_review.sql` 定义复习日志表。新增脚本待实际执行验证。
 - [阅读计时](reading-tasks/timing.md)支持前台心跳、窗口接管和状态过期。[查词与建卡](reading-tasks/api.md#查词与建卡实现)支持基础词形回退，首次建卡记录来源并递增任务统计。真实数据库并发及浏览器流程待验收。
-- `web` 使用 Vite + React + TypeScript 和 React Router 客户端渲染，页面按认证、班级和阅读任务领域拆分，API 请求使用 Axios。Anthropic 设计规范和 CSS token 已接入。Vite 本地代理已配置，Compose Nginx 同源代理待实现。
+- `web` 使用 Vite、React、TypeScript 和 Ant Design，React Router 按页面加载，API 请求使用 Axios。Vite 本地代理已配置，Compose Nginx 同源代理待实现。
 - 词典完整数据暂不纳入本阶段。收到数据后先编写导入脚本，校验并导入 PostgreSQL，再整理为 seed SQL。

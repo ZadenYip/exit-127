@@ -1,32 +1,36 @@
+import { Alert, Badge, Button, Modal, Pagination as AntPagination, Spin } from 'antd'
 import type { ReactNode } from 'react'
 
 export function Notice({ tone, children }: { tone: 'error' | 'success' | 'info'; children: ReactNode }) {
-  return <div className={`notice notice-${tone}`} role={tone === 'error' ? 'alert' : 'status'}>{children}</div>
+  return <Alert type={tone} title={children} showIcon role={tone === 'error' ? 'alert' : 'status'} />
 }
 
 export function Pagination({ page, totalPages, onChange }: { page: number; totalPages: number; onChange: (page: number) => void }) {
-  return <nav className="pagination" aria-label="分页"><button onClick={() => onChange(Math.max(1, page - 1))} disabled={page <= 1} aria-label="上一页">←</button><span>第 <strong>{page}</strong> 页 <span className="pagination-separator">/</span> 共 {totalPages} 页</span><button onClick={() => onChange(Math.min(totalPages, page + 1))} disabled={page >= totalPages} aria-label="下一页">→</button></nav>
+  return <AntPagination align="center" hideOnSinglePage showSizeChanger={false}
+    current={page} total={totalPages} pageSize={1} onChange={onChange} />
 }
 
 export function SaveIndicator({ saving, error, dirty }: { saving: boolean; error: string; dirty: boolean }) {
-  if (saving) return <span className="save-indicator"><i className="status-dot status-saving" />正在保存</span>
-  if (error) return <span className="save-indicator save-error"><i className="status-dot status-error" />保存失败</span>
-  if (dirty) return <span className="save-indicator"><i className="status-dot status-pending" />待保存</span>
-  return <span className="save-indicator"><i className="status-dot status-saved" />已保存</span>
+  if (saving) return <Badge status="processing" text="正在保存" />
+  if (error) return <Badge status="error" text="保存失败" />
+  if (dirty) return <Badge status="warning" text="待保存" />
+  return <Badge status="success" text="已保存" />
 }
 
 export function ConfirmDialog({ title, description, confirmLabel, disabled, onCancel, onConfirm }: { title: string; description: string; confirmLabel: string; disabled: boolean; onCancel: () => void; onConfirm: () => void }) {
-  return <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !disabled) onCancel() }}><section className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div className="eyebrow">PUBLISH TASK</div><h2 id="dialog-title">{title}</h2><p>{description}</p><div className="dialog-actions"><button className="button button-quiet" onClick={onCancel} disabled={disabled}>取消</button><button className="button button-primary" onClick={onConfirm} disabled={disabled}>{confirmLabel}</button></div></section></div>
+  return <Modal open centered title={title} okText={confirmLabel} confirmLoading={disabled}
+    cancelButtonProps={{ disabled }} onCancel={() => { if (!disabled) onCancel() }}
+    onOk={onConfirm}>{description}</Modal>
 }
 
 export function LoadingScreen({ label }: { label: string }) {
-  return <div className="loading-screen"><span className="loading-mark" /><span>{label}</span></div>
+  return <div className="loading-screen"><LoadingInline label={label} /></div>
 }
 
 export function LoadingInline({ label }: { label: string }) {
-  return <div className="loading-inline"><span className="loading-mark" /><span>{label}</span></div>
+  return <div className="loading-inline" role="status"><Spin />{label}</div>
 }
 
 export function ErrorPanel({ message, onRetry, retryLabel = '重试' }: { message: string; onRetry: () => void; retryLabel?: string }) {
-  return <div className="error-panel"><Notice tone="error">{message}</Notice><button className="button button-quiet" onClick={onRetry}>{retryLabel}</button></div>
+  return <Alert type="error" showIcon title={message} action={<Button onClick={onRetry}>{retryLabel}</Button>} />
 }

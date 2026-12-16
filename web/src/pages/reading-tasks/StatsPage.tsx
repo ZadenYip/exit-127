@@ -1,3 +1,4 @@
+import { Tag, Table } from 'antd'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api, errorMessage, formatDate, formatDuration, type ReadingTask, type StudentStats } from '../../services/api'
@@ -35,11 +36,17 @@ export default function StatsPage() {
   return (
     <main className="page-content roster-page">
       <div className="breadcrumbs"><Link to={`/classes/${classId}`}>班级任务</Link><span>/</span><Link to={`/classes/${classId}/tasks/${taskId}/edit`}>{task?.title || '任务'}</Link><span>/</span><span>学生统计</span></div>
-      <div className="page-heading stats-heading"><div><div className="eyebrow">STUDENT PROGRESS · TASK {String(taskId).padStart(5, '0')}</div><h1>阅读统计</h1><p>{task?.title || '正在读取任务'}{task?.publishTime ? ` · 发布于 ${formatDate(task.publishTime)}` : ''}</p></div><Link className="button button-quiet" to={`/classes/${classId}/tasks/${taskId}/edit`}>编辑任务 <span aria-hidden="true">↗</span></Link></div>
+      <div className="page-heading stats-heading"><div><h1>阅读统计</h1><p>{task?.title || '正在读取任务'}{task?.publishTime ? ` · 发布于 ${formatDate(task.publishTime)}` : ''}</p></div><Link className="action-link" to={`/classes/${classId}/tasks/${taskId}/edit`}>编辑任务 <span aria-hidden="true">↗</span></Link></div>
       <section className="section-block stats-block">
         <div className="section-title-row"><h2>学生进度</h2><span className="muted-label">按学生编号排序 · 每页 10 人</span></div>
         {error ? <ErrorPanel message={error} onRetry={load} /> : loading ? <LoadingInline label="正在读取学生统计" /> : rows.length === 0 ? <div className="empty-state compact"><h3>当前页没有学生记录</h3><p>在班学生会显示为零值，已有阅读记录的退班学生也会保留。</p></div> : (
-          <div className="table-scroll"><table className="stats-table"><thead><tr><th>学生</th><th>阅读时长</th><th>查词次数</th><th>新学习释义</th></tr></thead><tbody>{rows.map((row) => <tr key={row.studentId}><td><span className="student-name">{row.nickname || '未设置昵称'}</span>{row.hasLeftClass && <span className="left-badge">已退班</span>}</td><td>{formatDuration(row.readingDurationSeconds)}</td><td>{row.lookupCount}</td><td>{row.newSenseCount}</td></tr>)}</tbody></table></div>
+          <Table<StudentStats> rowKey="studentId" dataSource={rows} pagination={false} scroll={{ x: 560 }}
+            columns={[
+              { title: '学生', render: (_, row) => <>{row.nickname || '未设置昵称'} {row.hasLeftClass && <Tag>已退班</Tag>}</> },
+              { title: '阅读时长', dataIndex: 'readingDurationSeconds', align: 'right', render: value => formatDuration(value) },
+              { title: '查词次数', dataIndex: 'lookupCount', align: 'right' },
+              { title: '新学习释义', dataIndex: 'newSenseCount', align: 'right' },
+            ]} />
         )}
         {totalPages > 0 && <Pagination page={page} totalPages={totalPages} onChange={(next) => setSearchParams({ page: String(next) })} />}
       </section>

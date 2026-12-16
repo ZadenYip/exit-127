@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams, useBlocker } from 'react-router-dom'
 import { api, errorMessage, formatDate, type TaskDraft, taskIdFromName } from '../../services/api'
@@ -142,12 +143,12 @@ export default function DraftEditorPage() {
     <main className="editor-page">
       <div className="breadcrumbs"><Link to={`/classes/${classId}`}>班级任务</Link><span>/</span><span>编辑草稿</span></div>
       <div className="editor-heading">
-        <div><div className="eyebrow">DRAFT · TASK {String(taskId).padStart(5, '0')}</div><h1>编辑阅读任务</h1><p>内容自动保存。标题和正文补齐后即可发布。</p></div>
-        <div className="editor-actions"><SaveIndicator saving={saving} error={saveError} dirty={isDirty} /><button className="button button-primary" onClick={() => setPublishOpen(true)} disabled={publishing || !fields.title.trim() || !fields.content.trim()}>发布任务 <span aria-hidden="true">→</span></button></div>
+        <div><h1>编辑阅读任务</h1><p>内容自动保存。标题和正文补齐后即可发布。</p></div>
+        <div className="editor-actions"><SaveIndicator saving={saving} error={saveError} dirty={isDirty} /><Button type="primary" onClick={() => setPublishOpen(true)} disabled={publishing || !fields.title.trim() || !fields.content.trim()}>发布任务 <span aria-hidden="true">→</span></Button></div>
       </div>
       {pageError && <Notice tone="error">{pageError}</Notice>}
       <DraftFieldsForm fields={fields} updateField={updateField} />
-      <div className="editor-bottom"><span>最后保存 {task?.updateTime ? formatDate(task.updateTime) : '—'}</span><button className="text-button" onClick={() => void persistLatest().catch(() => undefined)} disabled={saving || !isDirty}>立即保存</button></div>
+      <div className="editor-bottom"><span>最后保存 {task?.updateTime ? formatDate(task.updateTime) : '—'}</span><Button type="link" onClick={() => void persistLatest().catch(() => undefined)} disabled={saving || !isDirty}>立即保存</Button></div>
       {publishOpen && <ConfirmDialog title="发布阅读任务？" description={isDirty ? '发布前会先保存当前编辑内容。发布后任务将出现在学生的班级列表中。' : '发布后任务将出现在学生的班级列表中。'} confirmLabel={publishing ? '正在保存并发布…' : isDirty ? '保存并发布' : '确认发布'} disabled={publishing} onCancel={() => setPublishOpen(false)} onConfirm={() => void publish()} />}
     </main>
   )

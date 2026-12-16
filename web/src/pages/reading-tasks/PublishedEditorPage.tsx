@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useBlocker } from 'react-router-dom'
 import { api, errorMessage, formatDate, type ReadingTask, type TaskDraft } from '../../services/api'
@@ -70,7 +71,7 @@ export default function PublishedEditorPage() {
   return (
     <main className="editor-page">
       <div className="breadcrumbs"><Link to={`/classes/${classId}`}>班级任务</Link><span>/</span><span>已发布任务</span></div>
-      <div className="editor-heading"><div><div className="eyebrow">PUBLISHED · TASK {String(taskId).padStart(5, '0')}</div><h1>编辑已发布任务</h1><p>只会提交有改动的字段，已有学生统计会保留。</p></div><div className="editor-actions"><SaveIndicator saving={busy} error={error} dirty={dirty} /><button className="button button-primary" onClick={() => void save()} disabled={busy || !dirty}>{busy ? '正在保存…' : '保存修改'}</button></div></div>
+      <div className="editor-heading"><div><h1>编辑已发布任务</h1><p>只会提交有改动的字段，已有学生统计会保留。</p></div><div className="editor-actions"><SaveIndicator saving={busy} error={error} dirty={dirty} /><Button type="primary" onClick={() => void save()} disabled={busy || !dirty}>{busy ? '正在保存…' : '保存修改'}</Button></div></div>
       {error && <Notice tone="error">{error}</Notice>}
       <DraftFieldsForm fields={fields} updateField={(key, value) => setFields((current) => ({ ...current, [key]: value }))} />
       <div className="editor-bottom"><span>首次发布于 {loaded?.publishTime ? formatDate(loaded.publishTime) : '—'}</span><Link className="text-button" to={`/classes/${classId}/tasks/${taskId}/stats`}>查看学生统计 →</Link></div>

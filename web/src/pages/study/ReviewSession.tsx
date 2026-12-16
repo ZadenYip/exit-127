@@ -1,11 +1,12 @@
+import { Button, Card } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiError, errorMessage, type StudyCard } from '../../services/api'
 import { LoadingInline, Notice } from '../../components/common/ui'
 import { useAuth } from '../auth/AuthContext'
 
-type Props = { mode: 'normal' | 'early'; finish: () => void }
+type Props = { finish: () => void }
 
-export default function ReviewSession({ mode, finish }: Props) {
+export default function ReviewSession({ finish }: Props) {
   const { setUser } = useAuth()
   const [card, setCard] = useState<StudyCard>()
   const [round, setRound] = useState(0)
@@ -17,7 +18,7 @@ export default function ReviewSession({ mode, finish }: Props) {
 
   useEffect(() => {
     let active = true
-    api.draw(round ? 'normal' : mode).then(result => {
+    api.draw().then(result => {
       if (!active) return
       if (!result.card) return finish()
       start.current = performance.now()
@@ -28,7 +29,7 @@ export default function ReviewSession({ mode, finish }: Props) {
       else setError(errorMessage(cause))
     })
     return () => { active = false }
-  }, [mode, round, finish, setUser])
+  }, [round, finish, setUser])
 
   async function rate(rating: number) {
     if (!card || saving || error) return
@@ -50,12 +51,12 @@ export default function ReviewSession({ mode, finish }: Props) {
   const content = card?.content
   return <main className="page-content study-page">
     <div className="page-heading">
-      <h1>{round === 0 && mode === 'early' ? '提前复习' : '学习'}</h1>
-      <button className="button button-quiet button-small" disabled={saving} onClick={finish}>结束学习</button>
+      <h1>学习</h1>
+      <Button disabled={saving} onClick={finish}>结束学习</Button>
     </div>
     {error && <Notice tone="error">{error}</Notice>}
     {!content && !error && <LoadingInline label="正在取卡" />}
-    {content && <article className="study-word" aria-live="polite">
+    {content && <Card className="study-word" aria-live="polite">
       <h2>{content.word}</h2>
       <p>{content.phonetic.bre && <>英 {content.phonetic.bre} </>}{content.phonetic.ame && <>美 {content.phonetic.ame}</>}</p>
       {answer && <section>
@@ -67,12 +68,12 @@ export default function ReviewSession({ mode, finish }: Props) {
         <div key={i}>{context.text}{answer && context.translation && <p>{context.translation}</p>}</div>
       )}
       {!expanded && content.contexts.length > 3 &&
-        <button className="button button-quiet button-small" onClick={() => setExpanded(true)}>查看更多例句</button>}
+        <Button onClick={() => setExpanded(true)}>查看更多例句</Button>}
       <footer>
-        {!answer ? <button className="button button-primary" onClick={() => setAnswer(true)}>查看答案</button>
+        {!answer ? <Button type="primary" onClick={() => setAnswer(true)}>查看答案</Button>
           : ['忘记了', '困难', '记住了', '很轻松'].map((label, i) =>
-            <button key={label} className="button button-quiet" disabled={saving || !!error} onClick={() => rate(i + 1)}>{label}</button>)}
+            <Button key={label} danger={i === 0} type={i === 2 ? 'primary' : 'default'} disabled={saving || !!error} onClick={() => rate(i + 1)}>{label}</Button>)}
       </footer>
-    </article>}
+    </Card>}
   </main>
 }

@@ -1,3 +1,4 @@
+import { Button, Tag } from 'antd'
 import { useAuth } from '../auth/AuthContext'
 import { formatDuration } from '../../services/api'
 import { useCallback, useEffect, useState } from 'react'
@@ -63,11 +64,11 @@ export default function ClassPage() {
             <div>
               <div className="class-summary">
                 <h1>{classroom?.name}</h1>
-                <span className="class-meta">{classroom?.member_count ?? 0} 位学生</span>
+                <Tag color="blue">{classroom?.member_count ?? 0} 位学生</Tag>
               </div>
               {classroom?.description && <p>{classroom.description}</p>}
             </div>
-            {!student && <button className="button button-primary" onClick={openDraft} disabled={creatingDraft}><span aria-hidden="true">＋</span> {creatingDraft ? '正在打开草稿…' : '布置阅读任务'}</button>}
+            {!student && <Button type="primary" onClick={openDraft} disabled={creatingDraft}><span aria-hidden="true">＋</span> {creatingDraft ? '正在打开草稿…' : '布置阅读任务'}</Button>}
           </div>
           <section className="section-block task-list-section">
             <div className="section-title-row"><h2>已发布任务</h2></div>
@@ -84,12 +85,12 @@ export default function ClassPage() {
                         <span className="task-date">发布于 {formatDate(task.publishTime)}</span>
                         {stats && <span className="task-date">已读 {formatDuration(stats.readingDurationSeconds)} · 查词 {stats.lookupCount} 次 · 新增 {stats.newSenseCount} 个释义</span>}
                       </div>
-                      <Link className="button button-quiet button-small" to={path}>查看任务 →</Link>
+                      <Link className="action-link" to={path}>查看任务 →</Link>
                     </article>
                   }
                   return <article className="task-row" key={task.name}>
                     <div className="task-row-main"><Link to={`/classes/${classId}/tasks/${id}/edit`} className="task-title">{task.title}</Link><span className="task-date">发布于 {formatDate(task.publishTime)}</span></div>
-                    <Link className="button button-quiet button-small" to={`/classes/${classId}/tasks/${id}/stats`}>查看统计 <span aria-hidden="true">→</span></Link>
+                    <Link className="action-link" to={`/classes/${classId}/tasks/${id}/stats`}>查看统计 <span aria-hidden="true">→</span></Link>
                   </article>
                 })}
               </div>

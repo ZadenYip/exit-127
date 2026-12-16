@@ -107,8 +107,8 @@ async function request<T>(path: string, method = 'GET', data?: unknown, timeout 
 export type StudyOverview = { totalCount: number; newCount: number; dueCount: number; earlyCount: number }
 
 export const api = {
-  draw: (mode: 'normal' | 'early') =>
-    request<{ card: StudyCard | null }>('/study:draw', 'POST', { mode }, 15000),
+  draw: () =>
+    request<{ card: StudyCard | null }>('/study:draw', 'POST', { mode: 'normal' }, 15000),
   review: (cardId: number, rating: number, durationMs: number) =>
     request<void>('/study:review', 'POST', { cardId, rating, durationMs }, 15000),
   studyOverview: () => request<StudyOverview>('/study/overview', 'GET', undefined, 15000),

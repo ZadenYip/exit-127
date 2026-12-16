@@ -1,30 +1,18 @@
-@import './design-tokens.css';
-
-:root {
-  font-family: Inter, 'Segoe UI', sans-serif;
-  font-size: 16px;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  color: var(--color-ink);
-  background: var(--color-canvas);
-  color-scheme: light;
-}
-
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
-  min-width: 320px;
-  min-height: 100vh;
   margin: 0;
-  font-size: var(--text-body);
-  line-height: var(--leading-body);
+  min-width: 320px;
 }
 
-::selection {
-  color: var(--color-on-primary);
-  background: var(--color-charcoal);
+#root .ant-app {
+  min-height: 100vh;
+  background: var(--ant-color-bg-layout);
 }
+
+:where(.ant-app) :is(h1, h2, h3, p) { margin: 0; }
+h1 { font-size: 26px; line-height: 1.35; }
+h2 { font-size: 20px; }
+h3 { font-size: 16px; }
+a { color: var(--ant-color-link); text-decoration: none; }
+a:hover { color: var(--ant-color-link-hover); }
