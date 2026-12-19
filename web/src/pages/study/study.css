@@ -8,6 +8,9 @@
 }
 
 .study-word h2 { font-size: 40px; overflow-wrap: anywhere; }
+.study-word h2 + :is(div,section,footer) { margin-top: 16px; }
+.study-word section > * + * { display: block; margin-top: 8px; }
+.study-word .ant-card-body > p { overflow-wrap: anywhere; }
 .study-word .ant-card-body > :is(div,section) {
   padding-block: 16px;
   border-top: 1px solid var(--ant-color-border-secondary);
@@ -18,4 +21,6 @@
 
 @media (max-width: 640px) {
   .study-metrics { grid-template-columns: 1fr; }
+  .study-word footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .study-word footer > :only-child { grid-column: 1 / -1; }
 }

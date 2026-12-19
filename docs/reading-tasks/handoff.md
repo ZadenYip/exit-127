@@ -8,7 +8,8 @@
 - [PR #5](https://github.com/ZadenYip/vibe/pull/5) 已合入。卡片不可用时评分返回 `LEARNING_CARD_NOT_FOUND`。内存 SQLite 直接执行取卡 SQL，覆盖优先级、同时间排序、旧版 early、连续学习、跨日和学生隔离。
 - [PR #6](https://github.com/ZadenYip/vibe/pull/6) 已合入。新增[完整词典导入器](../../server/scripts/import_dictionary.py)与[操作指南](dictionary-import.md)。分组切换前写完父表尾批次。`--check-only` 只读文件，`--dry-run` 在 PostgreSQL 事务中写入并回滚。实际数据库操作尚未执行。
 - [PR #7](https://github.com/ZadenYip/vibe/pull/7) 为 `feature/compose-demo` 草稿。Compose 的 demo 配置、Nginx 同源代理和子路由刷新回退已经编写，仅做了静态检查。待允许使用 Docker 时，按该分支的 `docs/reading-tasks/demo.md` 验收后再合并。
-- `fix/reading-dictionary-popover` 完成选区查词浮窗。选词后点「查词典」或聚焦正文用方向键选词、Enter 查询。浮窗展示原句高亮、词条和建卡操作，右栏展示要求和操作提示。换词或关闭后忽略旧请求结果。真实查词、加入学习与计数仍待联调。
+- [PR #9](https://github.com/ZadenYip/vibe/pull/9) 已合入。选词后点「查词典」或聚焦正文用方向键选词、Enter 查询。浮窗展示原句高亮、词条和建卡操作，右栏展示要求和操作提示。换词或关闭后忽略旧请求结果。真实查词、加入学习与计数仍待联调。
+- `fix/study-session-recovery` 将概览与学习过程拆分为 `/study` 和 `/study/review`。刷新学习页直接重新取卡。取卡失败可重试，评分失败禁止重复提交。后续验收部署时也要直接刷新 `/study/review`，检查路由回退和登录会话。
 
 **下一步** 等用户准备好服务后，用真实账号验证连续学习。完整词库请在独立空库试运行，保留演示库的 bank、river 及卡片引用。不要自行启动 Docker 或服务。
 
@@ -49,12 +50,20 @@
 
 ## 验证记录
 
+- 12 月 19 日，学习页构建、相关 Oxlint 检查和 [6 个离线浏览器场景](../../web/tests/study.test.mjs) 通过。使用 1440px 和 320px 宽度，覆盖今日学习卡、刷新后重新取卡、例句展开、四档评分、连续取卡、取卡重试、评分响应丢失、空队列和不可用卡片。服务端响应由测试模拟。
 - 12 月 19 日，前端生产构建和 DictionaryText 的 Oxlint 检查通过。离线 Chromium 使用模拟接口，按 1440、960、390、320px 的顺序检查浮窗定位和溢出，另验选区与按钮间隔、长文滚动、顶部换向、键盘与焦点、原句高亮、连续换词和迟到响应、加载、空结果、查词失败重试与加入学习失败重试。未连接真实服务。
 - 12 月 19 日，以下 68 项离线测试通过，覆盖词典、阅读编辑校验、计时和复习。RN 样例用合成文本按逆序插入，核对释义 1 对应例句 1、2，释义 2 对应例句 3。完整 JSONL 文件离线校验通过，单词 67,984、词性 73,208、释义 99,244、例句 129,186。未启动 Docker、服务或真实数据库。
 - 12 月 16 日前端构建通过。静态样例检查了宽屏双栏和窄屏单栏。离线复习测试 21 项通过，另用内存 SQLite 临时验证了选卡顺序和跨日排除。新版尚未做真实页面联调，新增普通取卡集成断言未执行。
 - 12 月 15 日旧版在隔离 PostgreSQL、Redis 上通过 132 项测试，含查词建卡、评分回滚、教师发布与草稿并发。该结果早于今天的队列改动。
 
-在仓库根目录可执行以下离线检查：
+在仓库根目录复跑学习页测试。先构建，测试从 `web/dist` 读取页面并拦截网络请求，无需启动服务。需要已安装项目依赖和匹配的 Playwright Chromium。新环境缺少浏览器时可单独运行 `pnpm --dir web exec playwright-core install chromium --only-shell` 下载。
+
+```powershell
+pnpm --dir web build
+pnpm --dir web test:study
+```
+
+在仓库根目录可执行以下后端离线检查：
 
 ```powershell
 Push-Location server

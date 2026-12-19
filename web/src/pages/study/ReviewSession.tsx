@@ -1,18 +1,19 @@
 import { Button, Card } from 'antd'
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api, ApiError, errorMessage, type StudyCard } from '../../services/api'
-import { LoadingInline, Notice } from '../../components/common/ui'
+import { ErrorPanel, LoadingInline, Notice } from '../../components/common/ui'
 import { useAuth } from '../auth/AuthContext'
+import './study.css'
 
-type Props = { finish: () => void }
-
-export default function ReviewSession({ finish }: Props) {
+export default function ReviewSession() {
+  const navigate = useNavigate()
   const { setUser } = useAuth()
   const [card, setCard] = useState<StudyCard>()
   const [round, setRound] = useState(0)
   const [answer, setAnswer] = useState(false)
   const [expanded, setExpanded] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const [saving, setSaving] = useState<number>()
   const [error, setError] = useState('')
   const start = useRef(0)
 
@@ -20,7 +21,7 @@ export default function ReviewSession({ finish }: Props) {
     let active = true
     api.draw().then(result => {
       if (!active) return
-      if (!result.card) return finish()
+      if (!result.card) return navigate('/study', { replace: true })
       start.current = performance.now()
       setCard(result.card)
     }).catch(cause => {
@@ -29,40 +30,58 @@ export default function ReviewSession({ finish }: Props) {
       else setError(errorMessage(cause))
     })
     return () => { active = false }
-  }, [round, finish, setUser])
+  }, [round, navigate, setUser])
+
+  // Long example lists can leave the word or the failure notice above the viewport.
+  useEffect(() => {
+    if (card || error) window.scrollTo(0, 0)
+  }, [card, error])
+
+  function drawNext() {
+    setCard(undefined)
+    setExpanded(false)
+    setAnswer(false)
+    setError('')
+    setRound(n => n + 1)
+  }
 
   async function rate(rating: number) {
     if (!card || saving || error) return
-    setSaving(true)
+    setSaving(rating)
     try {
       await api.review(card.cardId, rating, Math.round(performance.now() - start.current))
-      setCard(undefined)
-      setExpanded(false)
-      setAnswer(false)
-      setRound(n => n + 1)
+      drawNext()
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) setUser(null)
-      else setError('无法确认评分是否保存，请结束学习并刷新概览。')
+      else if (cause instanceof ApiError && cause.code === 'LEARNING_CARD_NOT_FOUND') {
+        setError('这张卡片已不可用，请结束学习并返回概览。')
+      } else setError('无法确认评分是否保存。请结束学习，返回概览查看最新进度。')
     } finally {
-      setSaving(false)
+      setSaving(undefined)
     }
   }
 
   const content = card?.content
-  return <main className="page-content study-page">
+  return <div className="page-content study-page">
     <div className="page-heading">
       <h1>学习</h1>
-      <Button disabled={saving} onClick={finish}>结束学习</Button>
+      <Button disabled={!!saving} onClick={() => navigate('/study', { replace: true })}>结束学习</Button>
     </div>
-    {error && <Notice tone="error">{error}</Notice>}
+    {error && (card
+      ? <Notice tone="error">{error}</Notice>
+      : <ErrorPanel message={error} retryLabel="重新取卡" onRetry={drawNext} />)}
     {!content && !error && <LoadingInline label="正在取卡" />}
     {content && <Card className="study-word" aria-live="polite">
       <h2>{content.word}</h2>
-      <p>{content.phonetic.bre && <>英 {content.phonetic.bre} </>}{content.phonetic.ame && <>美 {content.phonetic.ame}</>}</p>
+      {(content.phonetic.bre || content.phonetic.ame) && <p>
+        {content.phonetic.bre && <>英 {content.phonetic.bre} </>}
+        {content.phonetic.ame && <>美 {content.phonetic.ame}</>}
+      </p>}
       {answer && <section>
-        <h3>{content.partOfSpeech}</h3>
-        <strong>{content.targetDefinition}</strong>
-        <p>{content.sourceDefinition}</p>
+        {content.partOfSpeech && <h3>{content.partOfSpeech}</h3>}
+        {content.targetDefinition && <strong>{content.targetDefinition}</strong>}
+        {content.sourceDefinition && <p>{content.sourceDefinition}</p>}
+        {!content.sourceDefinition && !content.targetDefinition && <p>暂无释义</p>}
       </section>}
       {content.contexts.slice(0, expanded ? undefined : 3).map((context, i) =>
         <div key={i}>{context.text}{answer && context.translation && <p>{context.translation}</p>}</div>
@@ -72,8 +91,9 @@ export default function ReviewSession({ finish }: Props) {
       <footer>
         {!answer ? <Button type="primary" onClick={() => setAnswer(true)}>查看答案</Button>
           : ['忘记了', '困难', '记住了', '很轻松'].map((label, i) =>
-            <Button key={label} danger={i === 0} type={i === 2 ? 'primary' : 'default'} disabled={saving || !!error} onClick={() => rate(i + 1)}>{label}</Button>)}
+            <Button key={label} danger={i === 0} type={i === 2 ? 'primary' : 'default'}
+              loading={saving === i + 1} disabled={!!saving || !!error} onClick={() => rate(i + 1)}>{label}</Button>)}
       </footer>
     </Card>}
-  </main>
+  </div>
 }

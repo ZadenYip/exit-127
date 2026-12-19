@@ -17,7 +17,7 @@ function AppFrame() {
     <Layout className="workspace">
       <Layout.Header className="workspace-bar">
         <Link className="brand" to="/"><ReadOutlined />阅读任务</Link>
-        <Menu mode="horizontal" aria-label="主导航" selectedKeys={[pathname === '/study' ? 'study' : 'classes']}
+        <Menu mode="horizontal" aria-label="主导航" selectedKeys={[pathname.startsWith('/study') ? 'study' : 'classes']}
           items={[
             { key: 'classes', label: <Link to="/"><AppstoreOutlined /> 我的班级</Link> },
             ...(student ? [{ key: 'study', label: <Link to="/study"><BookOutlined /> 学习</Link> }] : []),
@@ -45,6 +45,7 @@ const router = createBrowserRouter([
         { path: '/classes/:classId', lazy: async () => ({ Component: (await import('./pages/classes/ClassPage')).default }) },
         { element: <AuthGate role={1} />, children: [
           { path: '/study', lazy: async () => ({ Component: (await import('./pages/study/StudyPage')).default }) },
+          { path: '/study/review', lazy: async () => ({ Component: (await import('./pages/study/ReviewSession')).default }) },
           { path: '/classes/:classId/tasks/:taskId', lazy: async () => ({ Component: (await import('./pages/reading-tasks/ReaderPage')).default }) },
         ] },
         { element: <AuthGate role={2} />, children: [
