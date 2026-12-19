@@ -56,6 +56,7 @@ async def test_review_ownership(owned):
         with pytest.raises(HTTPException) as exc:
             await review(body, user, session)
         assert exc.value.status_code == 404
+        assert exc.value.detail["code"] == "LEARNING_CARD_NOT_FOUND"
         session.commit.assert_not_awaited()
 
 
