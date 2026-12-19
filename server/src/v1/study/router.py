@@ -131,7 +131,7 @@ async def review(body: Review, user: StudentUser, session: PGSessionDep) -> Resp
         FROM learning_cards WHERE student_id=:student AND id=:card AND queue >= 0
     """), params)).one_or_none()
     if card is None:
-        raise HTTPException(404, detail={"code": "CARD_NOT_FOUND", "message": "卡片不可用"})
+        raise HTTPException(404, detail={"code": "LEARNING_CARD_NOT_FOUND", "message": "卡片不可用"})
     now = datetime.now(UTC)
     await session.execute(SAVE, {
         **params, **schedule(card, body.rating, now), "now": now,
