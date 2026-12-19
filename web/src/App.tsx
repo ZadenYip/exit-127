@@ -44,6 +44,7 @@ const router = createBrowserRouter([
         { path: '/', lazy: async () => ({ Component: (await import('./pages/classes/HomePage')).default }) },
         { path: '/classes/:classId', lazy: async () => ({ Component: (await import('./pages/classes/ClassPage')).default }) },
         { element: <AuthGate role={1} />, children: [
+          { path: '/join-class', lazy: async () => ({ Component: (await import('./pages/classes/JoinClassPage')).default }) },
           { path: '/study', lazy: async () => ({ Component: (await import('./pages/study/StudyPage')).default }) },
           { path: '/study/review', lazy: async () => ({ Component: (await import('./pages/study/ReviewSession')).default }) },
           { path: '/classes/:classId/tasks/:taskId', lazy: async () => ({ Component: (await import('./pages/reading-tasks/ReaderPage')).default }) },

@@ -128,6 +128,12 @@ export const api = {
   classDetail: (classId: number) => request<ClassRoom & { member_count: number }>(`/classes/${classId}`),
   createClass: (name: string, description: string | null) =>
     request<ClassRoom>('/classes', 'POST', { name, description }),
+  createJoinLink: (classId: number, passphrase: string) =>
+    request<{ invite_code: string }>(`/classes/${classId}:createJoinLink`, 'POST', { passphrase: passphrase || null }, 15_000),
+  revokeJoinLink: (classId: number) =>
+    request<void>(`/classes/${classId}:revokeJoinLink`, 'POST', undefined, 15_000),
+  joinClass: (code: string, passphrase: string) =>
+    request<boolean>('/classes:join', 'POST', { invite_code: code, passphrase: passphrase || null }, 15_000),
   tasks: (classId: number, page: number) =>
     request<Page<{ readingTasks: ReadingTask[] }>>(`/classes/${classId}/readingTasks?page=${page}`),
   getOrCreateDraft: (classId: number) =>

@@ -1,46 +1,50 @@
 import { Button, Tag } from 'antd'
 import { useAuth } from '../auth/AuthContext'
 import { formatDuration } from '../../services/api'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, errorMessage, formatDate, type ClassRoom, type ReadingTask, taskIdFromName } from '../../services/api'
 import { ErrorPanel, Pagination, LoadingScreen } from '../../components/common/ui'
+import ClassInvitation from './ClassInvitation'
 
 export default function ClassPage() {
-  const student = useAuth().user?.role === 1
   const { classId: classIdParam } = useParams()
   const classId = Number(classIdParam)
+  const [page] = useSearchParams()
+  const currentPage = Math.max(1, Number(page.get('page') || 1))
+  if (!Number.isSafeInteger(classId) || classId < 1) {
+    return <div className="page-content"><Link to="/">班级地址无效，返回我的班级</Link></div>
+  }
+  return <ClassDetail key={`${classId}/${currentPage}`} classId={classId} currentPage={currentPage} />
+}
+
+function ClassDetail({ classId, currentPage }: { classId: number; currentPage: number }) {
+  const student = useAuth().user?.role === 1
   const navigate = useNavigate()
   const [classroom, setClassroom] = useState<(ClassRoom & { member_count: number }) | null>(null)
   const [tasks, setTasks] = useState<ReadingTask[]>([])
-  const [page, setPage] = useSearchParams()
-  const currentPage = Math.max(1, Number(page.get('page') || 1))
+  const [, setPage] = useSearchParams()
   const [totalPages, setTotalPages] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [creatingDraft, setCreatingDraft] = useState(false)
 
-  const load = useCallback(async () => {
-    if (!Number.isInteger(classId) || classId < 1) {
-      setError('班级不存在或不可访问。')
-      setLoading(false)
-      return
-    }
-    setLoading(true)
-    try {
-      const [classData, taskPage] = await Promise.all([api.classDetail(classId), api.tasks(classId, currentPage)])
+  useEffect(() => {
+    if (!loading) return
+    let active = true
+    Promise.all([api.classDetail(classId), api.tasks(classId, currentPage)]).then(([classData, taskPage]) => {
+      if (!active) return
       setClassroom(classData)
       setTasks(taskPage.readingTasks)
       setTotalPages(taskPage.totalPages)
       setError('')
-    } catch (caught) {
-      setError(errorMessage(caught))
-    } finally {
-      setLoading(false)
-    }
-  }, [classId, currentPage])
-
-  useEffect(() => { void load() }, [load])
+    }).catch(caught => {
+      if (active) setError(errorMessage(caught))
+    }).finally(() => {
+      if (active) setLoading(false)
+    })
+    return () => { active = false }
+  }, [loading, classId, currentPage])
 
   async function openDraft() {
     setCreatingDraft(true)
@@ -56,9 +60,9 @@ export default function ClassPage() {
   }
 
   return (
-    <main className="page-content roster-page">
+    <div className="page-content roster-page">
       <div className="breadcrumbs"><Link to="/">我的班级</Link><span aria-hidden="true">/</span><span>{classroom?.name || '班级任务'}</span></div>
-      {loading ? <LoadingScreen label="正在读取班级任务" /> : error ? <ErrorPanel message={error} onRetry={load} /> : (
+      {loading ? <LoadingScreen label="正在读取班级任务" /> : error ? <ErrorPanel message={error} onRetry={() => setLoading(true)} /> : (
         <>
           <div className="page-heading class-heading">
             <div>
@@ -68,7 +72,12 @@ export default function ClassPage() {
               </div>
               {classroom?.description && <p>{classroom.description}</p>}
             </div>
-            {!student && <Button type="primary" onClick={openDraft} disabled={creatingDraft}><span aria-hidden="true">＋</span> {creatingDraft ? '正在打开草稿…' : '布置阅读任务'}</Button>}
+            {!student && classroom && <div className="class-actions">
+              <ClassInvitation classroom={classroom} />
+              <Button type="primary" onClick={openDraft} disabled={creatingDraft}>
+                <span aria-hidden="true">＋</span> {creatingDraft ? '正在打开草稿…' : '布置阅读任务'}
+              </Button>
+            </div>}
           </div>
           <section className="section-block task-list-section">
             <div className="section-title-row"><h2>已发布任务</h2></div>
@@ -99,6 +108,6 @@ export default function ClassPage() {
           </section>
         </>
       )}
-    </main>
+    </div>
   )
 }
