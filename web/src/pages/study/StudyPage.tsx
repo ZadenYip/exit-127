@@ -1,18 +1,17 @@
 import { Button, Card, Statistic } from 'antd'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api, ApiError, errorMessage, type StudyOverview } from '../../services/api'
 import { ErrorPanel, LoadingInline } from '../../components/common/ui'
 import { useAuth } from '../auth/AuthContext'
-import ReviewSession from './ReviewSession'
 import './study.css'
 
 export default function StudyPage() {
   const { setUser } = useAuth()
+  const navigate = useNavigate()
   const [revision, setRevision] = useState(0)
   const [counts, setCounts] = useState<StudyOverview>()
   const [error, setError] = useState('')
-  const [studying, setStudying] = useState(false)
 
   function refresh() {
     setCounts(undefined)
@@ -32,9 +31,8 @@ export default function StudyPage() {
     return () => { active = false }
   }, [revision, setUser])
 
-  if (studying) return <ReviewSession finish={() => { setStudying(false); refresh() }} />
   const pending = counts ? counts.dueCount + counts.newCount + counts.earlyCount : 0
-  return <main className="page-content study-page">
+  return <div className="page-content study-page">
     <div className="page-heading">
       <h1>学习概览</h1>
       {counts && <Button onClick={refresh}>刷新</Button>}
@@ -47,9 +45,9 @@ export default function StudyPage() {
         <Link className="action-link" to="/">我的班级</Link>
       </section> : <>
         <Summary counts={counts} pending={pending} />
-        {pending > 0 && <Button type="primary" onClick={() => setStudying(true)}>开始学习</Button>}
+        {pending > 0 && <Button type="primary" onClick={() => navigate('/study/review', { replace: true })}>开始学习</Button>}
       </>}
-  </main>
+  </div>
 }
 
 function Summary({ counts, pending }: { counts: StudyOverview; pending: number }) {
