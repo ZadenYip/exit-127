@@ -1,10 +1,13 @@
 import json
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from sqlalchemy import create_engine
 
 from scripts import import_dictionary as importer
 from scripts.import_dictionary import batches, database_row, records
+from v1.reading_tasks.learning import LOOKUP, group_entry
 
 
 def test_maps_each_source_record_to_database_columns():
@@ -98,3 +101,34 @@ def test_flush_parent_before_full_child_batch(monkeypatch, tmp_path, sample, dry
     ]
     assert connection.rollback.call_count == int(dry_run)
     assert connection.commit.call_count == int(not dry_run)
+
+
+def test_import_to_lookup_keeps_rn_examples_with_their_sense(tmp_path):
+    # Synthetic text, with the RN IDs from the source. Reverse the input within each group.
+    path = write_file(tmp_path, [
+        {"type": 0, "wordId": 1, "spelling": "RN", "entryVersion": 1},
+        {"type": 1, "wordId": 1, "poseId": 1, "partOfSpeech": "noun"},
+        {"type": 2, "wordPosId": 1, "defId": 2, "defTgt": "英国皇家海军"},
+        {"type": 2, "wordPosId": 1, "defId": 1, "defTgt": "注册护士"},
+        {"type": 3, "defId": 2, "expId": 3, "exSrc": "Navy"},
+        {"type": 3, "defId": 1, "expId": 2, "exSrc": "Nurse B"},
+        {"type": 3, "defId": 1, "expId": 1, "exSrc": "Nurse A"},
+    ])
+    schema = Path(__file__).resolve().parents[2] / "docker/pg/init-scripts/001_learning.sql"
+    dictionary_ddl = schema.read_text(encoding="utf-8").split("CREATE TABLE IF NOT EXISTS learning_cards")[0]
+    with create_engine("sqlite://").begin() as db:
+        db.connection.executescript("PRAGMA foreign_keys = ON;\n" + dictionary_ddl)
+
+        class SQLiteCursor:
+            def executemany(self, sql, rows):
+                db.exec_driver_sql(sql.replace("%s", "?"), rows)
+
+        importer.process_file(path, SQLiteCursor())
+        entry = group_entry(db.execute(LOOKUP, {"word": "RN"}).all())
+    assert entry.word == "RN"
+    assert len(entry.senses) == 1
+    assert [(d.defId, d.definition.target, [e.src for e in d.examples])
+            for d in entry.senses[0].definitions] == [
+        (1, "注册护士", ["Nurse A", "Nurse B"]),
+        (2, "英国皇家海军", ["Navy"]),
+    ]

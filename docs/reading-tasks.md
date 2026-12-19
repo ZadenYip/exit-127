@@ -1,8 +1,8 @@
 # 阅读任务模块
 
-更新日期：2026-12-16
+更新日期：2026-12-19
 
-**下次对话请先读[阅读任务交接](reading-tasks/handoff.md#本轮交接)**，核对未提交的桌面阅读与学习队列改动，再按交接中的顺序继续。
+**先读[阅读任务交接](reading-tasks/handoff.md#本轮交接)**，核对本地划词浮层和分支状态，再按交接中的顺序继续。
 
 老师在班级发布阅读任务，学生打开任务查看要求，点击「开始阅读」后加载正文并计时。学生可以选词查词典，按释义加入学习，在个人学习页翻卡并评分。完整词库导入和端到端验收仍待完成。
 
@@ -26,11 +26,12 @@
 | [接口约定](reading-tasks/api.md) | 草稿、发布、查询、查词、加入学习、统计和复习的接口契约 |
 | [代码结构](reading-tasks/code-structure.md) | 阅读任务首期服务端、前端、数据库与测试代码的目录规划 |
 | [个人学习与复习](reading-tasks/review.md) | 个人学习概览、词典例句、FSRS 队列、评分和复习验收 |
-| [阅读模块验收](reading-tasks/acceptance.md) | 当前阶段待实现的验收场景 |
+| [阅读模块验收](reading-tasks/acceptance.md) | 浏览器流程与接口验收场景 |
+| [完整词典导入](reading-tasks/dictionary-import.md) | 文件离线检查、独立数据库试运行和导入核验 |
 
 ## 当前实现状态
 
 - `000_schema.sql` 定义阅读任务和统计表，草稿并发事务在早期测试中通过。`001_learning.sql` 定义词典四表和学习卡片表，`002_review.sql` 定义复习日志表。新增脚本待实际执行验证。
 - [阅读计时](reading-tasks/timing.md)支持前台心跳、窗口接管和状态过期。[查词与建卡](reading-tasks/api.md#查词与建卡实现)支持基础词形回退，首次建卡记录来源并递增任务统计。真实数据库并发及浏览器流程待验收。
-- `web` 使用 Vite、React、TypeScript 和 Ant Design，React Router 按页面加载，API 请求使用 Axios。Vite 本地代理已配置，Compose Nginx 同源代理待实现。
-- 词典完整数据暂不纳入本阶段。收到数据后先编写导入脚本，校验并导入 PostgreSQL，再整理为 seed SQL。
+- `web` 使用 Vite、React、TypeScript 和 Ant Design，React Router 按页面加载，API 请求使用 Axios。Vite 本地代理已配置，Compose 演示配置在 [PR #7](https://github.com/ZadenYip/vibe/pull/7) 中待运行验收。
+- 完整词典文件已通过离线校验。下一步在独立空库执行数据库 dry-run，确认通过后再导入 PostgreSQL。不要覆盖现有演示库。
